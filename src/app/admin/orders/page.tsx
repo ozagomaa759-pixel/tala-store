@@ -8,6 +8,8 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Clock3,
   CreditCard,
@@ -18,7 +20,6 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
-  Trash2,
   TrendingUp,
   UserRound,
   XCircle,
@@ -86,6 +87,8 @@ type Analytics = {
   generatedAt: string;
 };
 
+const PAGE_SIZE = 20;
+
 const ORDER_STATUSES = [
   "new",
   "confirmed",
@@ -118,7 +121,10 @@ function formatAddress(value: unknown): string {
 
   if (typeof value === "object" && !Array.isArray(value)) {
     const parts = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => typeof item === "string" || typeof item === "number")
+      .filter(
+        ([, item]) =>
+          typeof item === "string" || typeof item === "number"
+      )
       .map(([, item]) => String(item).trim())
       .filter(Boolean);
 
@@ -276,6 +282,10 @@ export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("");
 
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
 
@@ -316,6 +326,8 @@ export default function AdminOrdersPage() {
       if (statusFilter) params.set("status", statusFilter);
       if (paymentFilter) params.set("payment_status", paymentFilter);
 
+      params.set("page", String(page));
+
       const response = await fetch(
         `/api/admin/orders?${params.toString()}`,
         {
@@ -331,14 +343,19 @@ export default function AdminOrdersPage() {
       }
 
       setOrders(result.orders ?? []);
+      setTotalCount(Number(result.count ?? 0));
+      setTotalPages(Math.max(1, Number(result.totalPages ?? 1)));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
       );
+      setOrders([]);
+      setTotalCount(0);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, paymentFilter]);
+  }, [search, statusFilter, paymentFilter, page]);
 
   const refreshAll = useCallback(() => {
     void Promise.all([fetchOrders(), fetchAnalytics()]);
@@ -393,44 +410,17 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function deleteOrder(order: Order) {
-    const confirmed = window.confirm(
-      `Permanently delete order ${order.order_number || order.id}?\n\nIf this order has not been delivered or cancelled, its stock will be restored first. This action cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    setUpdatingOrder(order.id);
-    setError("");
-
-    try {
-      const response = await fetch("/api/admin/orders", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: order.id }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Could not delete order");
-      }
-
-      setOrders((current) =>
-        current.filter((item) => item.id !== order.id)
-      );
-
-      if (expandedOrder === order.id) setExpandedOrder(null);
-
-      void fetchAnalytics();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
-    } finally {
-      setUpdatingOrder(null);
-    }
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("");
+    setPaymentFilter("");
+    setPage(1);
+    setExpandedOrder(null);
   }
 
   const newOrders = orders.filter((order) => order.status === "new").length;
+  const firstResult = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(page * PAGE_SIZE, totalCount);
 
   return (
     <main className="min-h-screen bg-[#F5F3ED] px-4 py-7 text-[#292D25] sm:px-7 sm:py-10">
@@ -575,7 +565,7 @@ export default function AdminOrdersPage() {
         <section className="mt-10 grid gap-3 sm:grid-cols-2">
           <div className="flex items-center justify-between rounded-2xl border border-[#E9E5DC] bg-white p-5">
             <div>
-              <p className="text-xs text-[#89877D]">New orders in results</p>
+              <p className="text-xs text-[#89877D]">New orders on this page</p>
               <p className="mt-2 text-3xl font-semibold">{newOrders}</p>
             </div>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0F4E8] text-[#75875D]">
@@ -585,8 +575,10 @@ export default function AdminOrdersPage() {
 
           <div className="flex items-center justify-between rounded-2xl border border-[#E9E5DC] bg-white p-5">
             <div>
-              <p className="text-xs text-[#89877D]">Orders in current results</p>
-              <p className="mt-2 text-3xl font-semibold">{orders.length}</p>
+              <p className="text-xs text-[#89877D]">All matching orders</p>
+              <p className="mt-2 text-3xl font-semibold">
+                {totalCount.toLocaleString("en-US")}
+              </p>
             </div>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F4F2EC] text-[#777B69]">
               <Package size={20} />
@@ -609,9 +601,15 @@ export default function AdminOrdersPage() {
               />
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") void fetchOrders();
+                  if (event.key === "Enter") {
+                    setPage(1);
+                    void fetchOrders();
+                  }
                 }}
                 placeholder="Order number, customer or phone..."
                 className="h-12 w-full rounded-xl border border-[#E9E5DC] bg-[#FAF9F6] pl-11 pr-4 text-sm outline-none transition placeholder:text-[#AAA99F] focus:border-[#9BA987]"
@@ -620,7 +618,10 @@ export default function AdminOrdersPage() {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setPage(1);
+              }}
               className="h-12 rounded-xl border border-[#E9E5DC] bg-[#FAF9F6] px-3 text-xs outline-none focus:border-[#9BA987]"
             >
               <option value="">All order statuses</option>
@@ -633,7 +634,10 @@ export default function AdminOrdersPage() {
 
             <select
               value={paymentFilter}
-              onChange={(event) => setPaymentFilter(event.target.value)}
+              onChange={(event) => {
+                setPaymentFilter(event.target.value);
+                setPage(1);
+              }}
               className="h-12 rounded-xl border border-[#E9E5DC] bg-[#FAF9F6] px-3 text-xs outline-none focus:border-[#9BA987]"
             >
               <option value="">All payment statuses</option>
@@ -646,12 +650,25 @@ export default function AdminOrdersPage() {
 
             <button
               type="button"
-              onClick={() => void fetchOrders()}
+              onClick={() => {
+                setPage(1);
+                void fetchOrders();
+              }}
               className="h-12 rounded-xl bg-[#292D25] px-6 text-xs font-semibold text-white transition hover:bg-[#42483B]"
             >
               Search Orders
             </button>
           </div>
+
+          {(search || statusFilter || paymentFilter) && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 text-xs font-semibold text-[#777B70] underline decoration-[#C6C9B9] underline-offset-4 transition hover:text-[#292D25]"
+            >
+              Clear search and filters
+            </button>
+          )}
         </section>
 
         {error && (
@@ -661,15 +678,15 @@ export default function AdminOrdersPage() {
         )}
 
         <section className="mt-8">
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <SectionLabel icon={<ClipboardIcon />}>
+              <SectionLabel icon={<ShoppingBag size={14} />}>
                 Order management
               </SectionLabel>
               <h2 className="mt-2 text-xl font-semibold">Customer orders</h2>
             </div>
             <span className="rounded-full border border-[#E4E3D9] bg-white px-3 py-1.5 text-[10px] text-[#777B70]">
-              {orders.length} results
+              {totalCount.toLocaleString("en-US")} total results
             </span>
           </div>
 
@@ -691,11 +708,7 @@ export default function AdminOrdersPage() {
               {(search || statusFilter || paymentFilter) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearch("");
-                    setStatusFilter("");
-                    setPaymentFilter("");
-                  }}
+                  onClick={clearFilters}
                   className="mt-5 rounded-full bg-[#292D25] px-5 py-2.5 text-xs font-semibold text-white"
                 >
                   Clear filters
@@ -703,365 +716,406 @@ export default function AdminOrdersPage() {
               )}
             </div>
           ) : (
-            <div className="space-y-4">
-              {orders.map((order) => {
-                const isExpanded = expandedOrder === order.id;
-                const isUpdating = updatingOrder === order.id;
-                const isCancelled = order.status === "cancelled";
-                const isDelivered = order.status === "delivered";
-                const isFinalStatus = isCancelled || isDelivered;
+            <>
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const isExpanded = expandedOrder === order.id;
+                  const isUpdating = updatingOrder === order.id;
+                  const isCancelled = order.status === "cancelled";
+                  const isDelivered = order.status === "delivered";
+                  const isFinalStatus = isCancelled || isDelivered;
 
-                return (
-                  <article
-                    key={order.id}
-                    className="overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white"
-                  >
-                    <div className="p-4 sm:p-6">
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#99988D]">
-                            Order number
-                          </p>
-                          <h3 className="mt-1 break-all text-lg font-semibold tracking-tight">
-                            {order.order_number || order.id}
-                          </h3>
-                          <p className="mt-2 flex items-center gap-2 text-[11px] text-[#99988D]">
-                            <CalendarDays size={13} />
-                            {formatDate(order.created_at)}
-                          </p>
-                        </div>
+                  return (
+                    <article
+                      key={order.id}
+                      className="overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white"
+                    >
+                      <div className="p-4 sm:p-6">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#99988D]">
+                              Order number
+                            </p>
+                            <h3 className="mt-1 break-all text-lg font-semibold tracking-tight">
+                              {order.order_number || order.id}
+                            </h3>
+                            <p className="mt-2 flex items-center gap-2 text-[11px] text-[#99988D]">
+                              <CalendarDays size={13} />
+                              {formatDate(order.created_at)}
+                            </p>
+                          </div>
 
-                        <div className="flex flex-wrap gap-2">
-                          <span
-                            className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle(order.status)}`}
-                          >
-                            {statusLabel(order.status)}
-                          </span>
-                          <span
-                            className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle(order.payment_status)}`}
-                          >
-                            Payment: {statusLabel(order.payment_status)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 grid gap-4 rounded-xl bg-[#F8F8F4] p-4 sm:grid-cols-3">
-                        <div>
-                          <SectionLabel icon={<UserRound size={13} />}>
-                            Customer
-                          </SectionLabel>
-                          <p className="mt-2 text-sm font-medium">
-                            {order.customer_name || "Not provided"}
-                          </p>
-                        </div>
-
-                        <div>
-                          <SectionLabel icon={<Phone size={13} />}>
-                            Phone
-                          </SectionLabel>
-                          {order.customer_phone ? (
-                            <a
-                              href={`tel:${order.customer_phone}`}
-                              className="mt-2 inline-block text-sm font-medium underline decoration-[#C6C9B9] underline-offset-4"
+                          <div className="flex flex-wrap gap-2">
+                            <span
+                              className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle(order.status)}`}
                             >
-                              {order.customer_phone}
-                            </a>
-                          ) : (
-                            <p className="mt-2 text-sm">Not provided</p>
-                          )}
+                              {statusLabel(order.status)}
+                            </span>
+                            <span
+                              className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${statusStyle(order.payment_status)}`}
+                            >
+                              Payment: {statusLabel(order.payment_status)}
+                            </span>
+                          </div>
                         </div>
 
-                        <div>
-                          <SectionLabel icon={<ShoppingBag size={13} />}>
-                            Order total
-                          </SectionLabel>
-                          <p className="mt-1 text-xl font-semibold tracking-tight">
-                            {money(order.total)}
-                          </p>
-                        </div>
-                      </div>
+                        <div className="mt-5 grid gap-4 rounded-xl bg-[#F8F8F4] p-4 sm:grid-cols-3">
+                          <div>
+                            <SectionLabel icon={<UserRound size={13} />}>
+                              Customer
+                            </SectionLabel>
+                            <p className="mt-2 text-sm font-medium">
+                              {order.customer_name || "Not provided"}
+                            </p>
+                          </div>
 
-                      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                        <div>
-                          <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877D]">
-                            Update order status
-                          </label>
-                          <select
-                            value={order.status || "new"}
-                            disabled={isUpdating || isFinalStatus}
-                            onChange={(event) =>
-                              void updateOrder(order.id, {
-                                status: event.target.value,
-                              })
-                            }
-                            className="mt-2 h-11 w-full rounded-xl border border-[#E9E5DC] bg-white px-3 text-xs outline-none focus:border-[#9BA987] disabled:cursor-not-allowed disabled:bg-[#F4F3EF] disabled:opacity-60"
-                          >
-                            {isFinalStatus && (
-                              <option value={order.status || ""}>
-                                {statusLabel(order.status)}
-                              </option>
+                          <div>
+                            <SectionLabel icon={<Phone size={13} />}>
+                              Phone
+                            </SectionLabel>
+                            {order.customer_phone ? (
+                              <a
+                                href={`tel:${order.customer_phone}`}
+                                className="mt-2 inline-block text-sm font-medium underline decoration-[#C6C9B9] underline-offset-4"
+                              >
+                                {order.customer_phone}
+                              </a>
+                            ) : (
+                              <p className="mt-2 text-sm">Not provided</p>
                             )}
-                            {!isFinalStatus &&
-                              ORDER_STATUSES.map((status) => (
+                          </div>
+
+                          <div>
+                            <SectionLabel icon={<ShoppingBag size={13} />}>
+                              Order total
+                            </SectionLabel>
+                            <p className="mt-1 text-xl font-semibold tracking-tight">
+                              {money(order.total)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877D]">
+                              Update order status
+                            </label>
+                            <select
+                              value={order.status || "new"}
+                              disabled={isUpdating || isFinalStatus}
+                              onChange={(event) =>
+                                void updateOrder(order.id, {
+                                  status: event.target.value,
+                                })
+                              }
+                              className="mt-2 h-11 w-full rounded-xl border border-[#E9E5DC] bg-white px-3 text-xs outline-none focus:border-[#9BA987] disabled:cursor-not-allowed disabled:bg-[#F4F3EF] disabled:opacity-60"
+                            >
+                              {isFinalStatus && (
+                                <option value={order.status || ""}>
+                                  {statusLabel(order.status)}
+                                </option>
+                              )}
+                              {!isFinalStatus &&
+                                ORDER_STATUSES.map((status) => (
+                                  <option key={status} value={status}>
+                                    {statusLabel(status)}
+                                  </option>
+                                ))}
+                            </select>
+                            {isFinalStatus && (
+                              <p className="mt-1.5 text-[10px] text-[#99968C]">
+                                Final order status cannot be changed.
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877D]">
+                              <CreditCard size={13} />
+                              Update payment status
+                            </label>
+                            <select
+                              value={order.payment_status || "pending"}
+                              disabled={isUpdating}
+                              onChange={(event) =>
+                                void updateOrder(order.id, {
+                                  payment_status: event.target.value,
+                                })
+                              }
+                              className="mt-2 h-11 w-full rounded-xl border border-[#E9E5DC] bg-white px-3 text-xs outline-none focus:border-[#9BA987] disabled:opacity-50"
+                            >
+                              {PAYMENT_STATUSES.map((status) => (
                                 <option key={status} value={status}>
                                   {statusLabel(status)}
                                 </option>
                               ))}
-                          </select>
-                          {isFinalStatus && (
-                            <p className="mt-1.5 text-[10px] text-[#99968C]">
-                              Final order status cannot be changed.
-                            </p>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          {!isFinalStatus && (
+                            <button
+                              type="button"
+                              disabled={isUpdating}
+                              onClick={() =>
+                                void updateOrder(order.id, {
+                                  status: "cancelled",
+                                })
+                              }
+                              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#EBCFCB] px-4 text-[10px] font-semibold text-[#A05249] transition hover:bg-[#FBF0EE] disabled:opacity-50"
+                            >
+                              <XCircle size={14} />
+                              Cancel order
+                            </button>
+                          )}
+
+                          {isUpdating && (
+                            <span className="flex items-center gap-2 text-[10px] text-[#89877D]">
+                              <Loader2 size={13} className="animate-spin" />
+                              Saving changes...
+                            </span>
                           )}
                         </div>
-
-                        <div>
-                          <label className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877D]">
-                            <CreditCard size={13} />
-                            Update payment status
-                          </label>
-                          <select
-                            value={order.payment_status || "pending"}
-                            disabled={isUpdating}
-                            onChange={(event) =>
-                              void updateOrder(order.id, {
-                                payment_status: event.target.value,
-                              })
-                            }
-                            className="mt-2 h-11 w-full rounded-xl border border-[#E9E5DC] bg-white px-3 text-xs outline-none focus:border-[#9BA987] disabled:opacity-50"
-                          >
-                            {PAYMENT_STATUSES.map((status) => (
-                              <option key={status} value={status}>
-                                {statusLabel(status)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
-                        {!isFinalStatus && (
-                          <button
-                            type="button"
-                            disabled={isUpdating}
-                            onClick={() =>
-                              void updateOrder(order.id, {
-                                status: "cancelled",
-                              })
-                            }
-                            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#EBCFCB] px-4 text-[10px] font-semibold text-[#A05249] transition hover:bg-[#FBF0EE] disabled:opacity-50"
-                          >
-                            <XCircle size={14} />
-                            Cancel order
-                          </button>
-                        )}
 
                         <button
                           type="button"
-                          disabled={isUpdating}
-                          onClick={() => void deleteOrder(order)}
-                          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E2D9] px-4 text-[10px] font-semibold text-[#777B70] transition hover:border-[#EBCFCB] hover:bg-[#FBF0EE] hover:text-[#A05249] disabled:opacity-50"
+                          onClick={() =>
+                            setExpandedOrder(isExpanded ? null : order.id)
+                          }
+                          className="mt-5 flex w-full items-center justify-between border-t border-[#EFEEE8] pt-4 text-left text-[10px] font-semibold uppercase tracking-[0.17em] text-[#777B70] transition hover:text-[#292D25]"
                         >
-                          {isUpdating ? (
-                            <Loader2 size={14} className="animate-spin" />
+                          {isExpanded
+                            ? "Hide order details"
+                            : "View full order details"}
+                          {isExpanded ? (
+                            <ChevronUp size={17} />
                           ) : (
-                            <Trash2 size={14} />
+                            <ChevronDown size={17} />
                           )}
-                          Delete order
                         </button>
 
-                        {isUpdating && (
-                          <span className="flex items-center gap-2 text-[10px] text-[#89877D]">
-                            <Loader2 size={13} className="animate-spin" />
-                            Saving changes...
-                          </span>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedOrder(isExpanded ? null : order.id)
-                        }
-                        className="mt-5 flex w-full items-center justify-between border-t border-[#EFEEE8] pt-4 text-left text-[10px] font-semibold uppercase tracking-[0.17em] text-[#777B70] transition hover:text-[#292D25]"
-                      >
-                        {isExpanded ? "Hide order details" : "View full order details"}
-                        {isExpanded ? (
-                          <ChevronUp size={17} />
-                        ) : (
-                          <ChevronDown size={17} />
-                        )}
-                      </button>
-
-                      {isExpanded && (
-                        <div className="mt-5 space-y-7">
-                          <section>
-                            <SectionLabel icon={<UserRound size={13} />}>
-                              Customer information
-                            </SectionLabel>
-                            <div className="mt-3 grid gap-4 rounded-xl bg-[#F8F8F4] p-4 text-sm sm:grid-cols-2">
-                              <div>
-                                <p className="text-[10px] text-[#99988D]">Full name</p>
-                                <p className="mt-1 font-medium">
-                                  {order.customer_name || "Not provided"}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-[10px] text-[#99988D]">Email</p>
-                                <p className="mt-1 break-all font-medium">
-                                  {order.customer_email || "No email provided"}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-[10px] text-[#99988D]">Phone</p>
-                                <p className="mt-1 font-medium">
-                                  {order.customer_phone || "Not provided"}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-[10px] text-[#99988D]">Delivery address</p>
-                                <p className="mt-1 flex items-start gap-2 font-medium">
-                                  <MapPin size={14} className="mt-0.5 shrink-0 text-[#858A75]" />
-                                  {formatAddress(order.shipping_address)}
-                                </p>
-                              </div>
-                            </div>
-                          </section>
-
-                          <section>
-                            <SectionLabel icon={<Clock3 size={13} />}>
-                              Order timeline
-                            </SectionLabel>
-                            <div className="mt-3 space-y-4 border-l border-[#D9DDCE] pl-4">
-                              <div>
-                                <p className="text-sm font-medium">Order created</p>
-                                <p className="mt-1 text-[11px] text-[#99968C]">
-                                  {formatDate(order.created_at)}
-                                </p>
-                              </div>
-                              {isDelivered && (
+                        {isExpanded && (
+                          <div className="mt-5 space-y-7">
+                            <section>
+                              <SectionLabel icon={<UserRound size={13} />}>
+                                Customer information
+                              </SectionLabel>
+                              <div className="mt-3 grid gap-4 rounded-xl bg-[#F8F8F4] p-4 text-sm sm:grid-cols-2">
                                 <div>
-                                  <p className="text-sm font-medium text-[#657B4D]">
-                                    Order delivered
+                                  <p className="text-[10px] text-[#99988D]">
+                                    Full name
+                                  </p>
+                                  <p className="mt-1 font-medium">
+                                    {order.customer_name || "Not provided"}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] text-[#99988D]">
+                                    Email
+                                  </p>
+                                  <p className="mt-1 break-all font-medium">
+                                    {order.customer_email || "No email provided"}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] text-[#99988D]">
+                                    Phone
+                                  </p>
+                                  <p className="mt-1 font-medium">
+                                    {order.customer_phone || "Not provided"}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] text-[#99988D]">
+                                    Delivery address
+                                  </p>
+                                  <p className="mt-1 flex items-start gap-2 font-medium">
+                                    <MapPin
+                                      size={14}
+                                      className="mt-0.5 shrink-0 text-[#858A75]"
+                                    />
+                                    {formatAddress(order.shipping_address)}
+                                  </p>
+                                </div>
+                              </div>
+                            </section>
+
+                            <section>
+                              <SectionLabel icon={<Clock3 size={13} />}>
+                                Order timeline
+                              </SectionLabel>
+                              <div className="mt-3 space-y-4 border-l border-[#D9DDCE] pl-4">
+                                <div>
+                                  <p className="text-sm font-medium">
+                                    Order created
                                   </p>
                                   <p className="mt-1 text-[11px] text-[#99968C]">
-                                    {order.delivered_at
-                                      ? formatDate(order.delivered_at)
-                                      : "Historical delivery date unavailable"}
+                                    {formatDate(order.created_at)}
                                   </p>
                                 </div>
-                              )}
-                              {isCancelled && (
-                                <div>
-                                  <p className="text-sm font-medium text-[#A05249]">
-                                    Order cancelled
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </section>
-
-                          <section>
-                            <SectionLabel icon={<Package size={13} />}>
-                              Products in this order
-                            </SectionLabel>
-                            <div className="mt-3 divide-y divide-[#EFEEE8] rounded-xl border border-[#EFEEE8]">
-                              {(order.order_items ?? []).map((item) => (
-                                <div
-                                  key={item.id}
-                                  className="flex items-center gap-3 p-4"
-                                >
-                                  {item.product_image ? (
-                                    <img
-                                      src={item.product_image}
-                                      alt={item.product_name || "Product"}
-                                      className="h-16 w-14 rounded-lg bg-[#F2F0EA] object-cover"
-                                    />
-                                  ) : (
-                                    <div className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#F2F0EA] text-[#A2A294]">
-                                      <Package size={19} />
-                                    </div>
-                                  )}
-
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-medium">
-                                      {item.product_name || "Product"}
+                                {isDelivered && (
+                                  <div>
+                                    <p className="text-sm font-medium text-[#657B4D]">
+                                      Order delivered
                                     </p>
-                                    <p className="mt-1 text-[10px] text-[#929187]">
-                                      Size: {item.selected_size || "—"}
-                                      {" · "}
-                                      Color: {item.selected_color || "—"}
-                                      {" · "}
-                                      Qty: {item.quantity}
+                                    <p className="mt-1 text-[11px] text-[#99968C]">
+                                      {order.delivered_at
+                                        ? formatDate(order.delivered_at)
+                                        : "Historical delivery date unavailable"}
                                     </p>
-                                    {item.sku && (
-                                      <p className="mt-1 text-[10px] text-[#A2A294]">
-                                        SKU: {item.sku}
-                                      </p>
-                                    )}
                                   </div>
+                                )}
+                                {isCancelled && (
+                                  <div>
+                                    <p className="text-sm font-medium text-[#A05249]">
+                                      Order cancelled
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            </section>
 
-                                  <p className="shrink-0 text-sm font-semibold">
-                                    {money(item.line_total)}
+                            <section>
+                              <SectionLabel icon={<Package size={13} />}>
+                                Products in this order
+                              </SectionLabel>
+                              <div className="mt-3 divide-y divide-[#EFEEE8] rounded-xl border border-[#EFEEE8]">
+                                {(order.order_items ?? []).map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center gap-3 p-4"
+                                  >
+                                    {item.product_image ? (
+                                      <img
+                                        src={item.product_image}
+                                        alt={item.product_name || "Product"}
+                                        className="h-16 w-14 rounded-lg bg-[#F2F0EA] object-cover"
+                                      />
+                                    ) : (
+                                      <div className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#F2F0EA] text-[#A2A294]">
+                                        <Package size={19} />
+                                      </div>
+                                    )}
+
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-sm font-medium">
+                                        {item.product_name || "Product"}
+                                      </p>
+                                      <p className="mt-1 text-[10px] text-[#929187]">
+                                        Size: {item.selected_size || "—"}
+                                        {" · "}
+                                        Color: {item.selected_color || "—"}
+                                        {" · "}
+                                        Qty: {item.quantity}
+                                      </p>
+                                      {item.sku && (
+                                        <p className="mt-1 text-[10px] text-[#A2A294]">
+                                          SKU: {item.sku}
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    <p className="shrink-0 text-sm font-semibold">
+                                      {money(item.line_total)}
+                                    </p>
+                                  </div>
+                                ))}
+
+                                {(order.order_items ?? []).length === 0 && (
+                                  <p className="p-4 text-sm text-[#929187]">
+                                    No product details found for this order.
                                   </p>
+                                )}
+                              </div>
+                            </section>
+
+                            <section className="ml-auto max-w-sm rounded-xl bg-[#F8F8F4] p-4">
+                              <div className="space-y-3 text-xs">
+                                <div className="flex justify-between gap-4 text-[#85857A]">
+                                  <span>Subtotal</span>
+                                  <span>{money(order.subtotal)}</span>
                                 </div>
-                              ))}
+                                <div className="flex justify-between gap-4 text-[#85857A]">
+                                  <span>Shipping</span>
+                                  <span>{money(order.shipping_cost)}</span>
+                                </div>
+                                <div className="flex justify-between gap-4 text-[#85857A]">
+                                  <span>Discount</span>
+                                  <span>{money(order.discount)}</span>
+                                </div>
+                                <div className="flex justify-between gap-4 border-t border-[#E4E3D9] pt-3 text-base font-semibold text-[#292D25]">
+                                  <span>Total</span>
+                                  <span>{money(order.total)}</span>
+                                </div>
+                              </div>
+                            </section>
 
-                              {(order.order_items ?? []).length === 0 && (
-                                <p className="p-4 text-sm text-[#929187]">
-                                  No product details found for this order.
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEEE8] pt-4 text-[10px] text-[#929187]">
+                              <span>
+                                Payment method: {statusLabel(order.payment_method)}
+                              </span>
+                              <span>Currency: {order.currency || "EGP"}</span>
+                            </div>
+
+                            {order.notes && (
+                              <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF9F6] p-4">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#89877D]">
+                                  Order notes
                                 </p>
-                              )}
-                            </div>
-                          </section>
-
-                          <section className="ml-auto max-w-sm rounded-xl bg-[#F8F8F4] p-4">
-                            <div className="space-y-3 text-xs">
-                              <div className="flex justify-between gap-4 text-[#85857A]">
-                                <span>Subtotal</span>
-                                <span>{money(order.subtotal)}</span>
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+                                  {order.notes}
+                                </p>
                               </div>
-                              <div className="flex justify-between gap-4 text-[#85857A]">
-                                <span>Shipping</span>
-                                <span>{money(order.shipping_cost)}</span>
-                              </div>
-                              <div className="flex justify-between gap-4 text-[#85857A]">
-                                <span>Discount</span>
-                                <span>{money(order.discount)}</span>
-                              </div>
-                              <div className="flex justify-between gap-4 border-t border-[#E4E3D9] pt-3 text-base font-semibold text-[#292D25]">
-                                <span>Total</span>
-                                <span>{money(order.total)}</span>
-                              </div>
-                            </div>
-                          </section>
-
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEEE8] pt-4 text-[10px] text-[#929187]">
-                            <span>
-                              Payment method: {statusLabel(order.payment_method)}
-                            </span>
-                            <span>
-                              Currency: {order.currency || "EGP"}
-                            </span>
+                            )}
                           </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
 
-                          {order.notes && (
-                            <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF9F6] p-4">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#89877D]">
-                                Order notes
-                              </p>
-                              <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
-                                {order.notes}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+              <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#E9E5DC] bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="text-xs text-[#85857A]">
+                  Showing{" "}
+                  <strong className="font-semibold text-[#292D25]">
+                    {firstResult.toLocaleString("en-US")}–{lastResult.toLocaleString("en-US")}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="font-semibold text-[#292D25]">
+                    {totalCount.toLocaleString("en-US")}
+                  </strong>{" "}
+                  orders
+                  <span className="mx-2 text-[#D1CFC5]">·</span>
+                  Page {page} of {totalPages}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    disabled={page <= 1 || loading}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E2D9] px-4 text-xs font-semibold text-[#55594D] transition hover:border-[#292D25] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft size={15} />
+                    Previous
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPage((current) => Math.min(totalPages, current + 1))
+                    }
+                    disabled={page >= totalPages || loading}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-[#292D25] px-4 text-xs font-semibold text-white transition hover:bg-[#42483B] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              </div>
+            </>
           )}
         </section>
 
@@ -1071,8 +1125,4 @@ export default function AdminOrdersPage() {
       </div>
     </main>
   );
-}
-
-function ClipboardIcon() {
-  return <ShoppingBag size={14} />;
 }
