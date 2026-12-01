@@ -346,10 +346,20 @@ export async function PATCH(request: NextRequest) {
       payment_status?: string;
       notes?: string | null;
       updated_at?: string;
+      delivered_at?: string | null;
     } = {};
 
     if (requestedStatus !== undefined) {
       updates.status = requestedStatus;
+
+      // Record the first delivery transition for sales analytics.
+      // Do not overwrite an existing delivery timestamp.
+      if (
+        requestedStatus === "delivered" &&
+        currentOrder.status !== "delivered"
+      ) {
+        updates.delivered_at = new Date().toISOString();
+      }
     }
 
     if (requestedPaymentStatus !== undefined) {
