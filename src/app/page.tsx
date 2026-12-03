@@ -68,9 +68,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [heroIndex, setHeroIndex] = useState(0);
-  const [preloadedHeroImages, setPreloadedHeroImages] = useState<Set<string>>(
-    () => new Set()
-  );
+  const preloadedHeroImages = useRef<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -212,7 +210,8 @@ export default function HomePage() {
     };
   }, []);
 
-  // Preload the neighboring hero slides before the slider needs them.
+  // Preload the next and previous slides in the background.
+  // A ref prevents duplicate downloads without restarting this effect.
   useEffect(() => {
     if (heroSlides.length < 2) return;
 
@@ -220,75 +219,40 @@ export default function HomePage() {
     const previousIndex =
       (heroIndex - 1 + heroSlides.length) % heroSlides.length;
 
-    const urls = new Set<string>();
+    const slidesToPreload = [
+      heroSlides[nextIndex],
+      heroSlides[previousIndex],
+    ];
 
-    [heroSlides[nextIndex], heroSlides[previousIndex]].forEach((slide) => {
-      if (slide?.image_url) urls.add(slide.image_url);
-      if (slide?.mobile_image_url) urls.add(slide.mobile_image_url);
+    slidesToPreload.forEach((slide) => {
+      const imageUrls = [
+        slide?.image_url,
+        slide?.mobile_image_url,
+      ].filter((url): url is string => Boolean(url));
+
+      imageUrls.forEach((url) => {
+        if (preloadedHeroImages.current.has(url)) return;
+
+        preloadedHeroImages.current.add(url);
+
+        const image = new window.Image();
+        image.decoding = "async";
+        image.src = url;
+      });
     });
+  }, [heroSlides, heroIndex]);
 
-    let cancelled = false;
-
-    urls.forEach((url) => {
-      if (preloadedHeroImages.has(url)) return;
-
-      const image = new window.Image();
-      image.decoding = "async";
-
-      const markAsReady = () => {
-        if (cancelled) return;
-
-        setPreloadedHeroImages((current) => {
-          if (current.has(url)) return current;
-
-          const updated = new Set(current);
-          updated.add(url);
-          return updated;
-        });
-      };
-
-      image.onload = markAsReady;
-      image.onerror = markAsReady;
-      image.src = url;
-
-      if (typeof image.decode === "function") {
-        image.decode().then(markAsReady).catch(() => {
-          // onerror handles failed downloads without blocking the slider.
-        });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [heroSlides, heroIndex, preloadedHeroImages]);
-
-  // Keep the three-second interval, but don't switch until the next image is ready.
+  // Rotate on a steady three-second interval.
+  // Preloading is separate so a slow image cannot freeze the slider.
   useEffect(() => {
     if (heroSlides.length < 2) return;
 
-    const nextIndex = (heroIndex + 1) % heroSlides.length;
-    const nextSlide = heroSlides[nextIndex];
-
-    if (!nextSlide?.image_url) return;
-
-    const nextImages = [
-      nextSlide.image_url,
-      ...(nextSlide.mobile_image_url ? [nextSlide.mobile_image_url] : []),
-    ];
-
-    const nextImageIsReady = nextImages.every((url) =>
-      preloadedHeroImages.has(url)
-    );
-
-    if (!nextImageIsReady) return;
-
-    const timer = window.setTimeout(() => {
-      setHeroIndex(nextIndex);
+    const timer = window.setInterval(() => {
+      setHeroIndex((current) => (current + 1) % heroSlides.length);
     }, 3000);
 
-    return () => window.clearTimeout(timer);
-  }, [heroSlides, heroIndex, preloadedHeroImages]);
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length]);
 
   const featuredProducts = [...products]
     .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
