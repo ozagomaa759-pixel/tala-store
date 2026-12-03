@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]): string {
 
 export function formatPrice(
   value: number | string | null | undefined,
-  currency = SHIPPING.currency
+  currency: string = SHIPPING.currency
 ): string {
   const amount = Number(value ?? 0);
 
@@ -124,4 +124,3 @@ export function clamp(
 ): number {
   return Math.min(Math.max(value, minimum), maximum);
 }
-
