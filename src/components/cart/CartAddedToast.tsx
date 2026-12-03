@@ -71,19 +71,20 @@ export default function CartAddedToast() {
   if (!notice) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[9999] flex justify-center px-4 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center px-4">
       <div
+        key={notice.id}
         role="status"
         aria-live="polite"
-        className={`pointer-events-auto w-full max-w-[390px] border border-[#D8ED83]/50 bg-[#292923] p-4 text-[#F5F1EB] shadow-[0_15px_50px_rgba(0,0,0,0.25)] transition-all duration-500 ease-out ${
+        className={`pointer-events-auto w-full max-w-[390px] border border-[#D8ED83]/50 bg-[#292923] p-5 text-[#F5F1EB] shadow-[0_15px_50px_rgba(0,0,0,0.35)] transition-all duration-500 ease-out ${
           visible
             ? "translate-y-0 scale-100 opacity-100"
-            : "-translate-y-8 scale-[0.97] opacity-0"
+            : "translate-y-6 scale-[0.96] opacity-0"
         }`}
       >
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D8ED83] text-[#292923]">
-            <Check size={19} strokeWidth={2.2} />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D8ED83] text-[#292923]">
+            <Check size={20} strokeWidth={2.2} />
           </span>
 
           <div className="min-w-0 flex-1">
@@ -113,7 +114,7 @@ export default function CartAddedToast() {
           </button>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 border-t border-white/15 pt-3 text-[9px] font-semibold uppercase tracking-[0.15em] text-white/65">
+        <div className="mt-4 flex items-center gap-2 border-t border-white/15 pt-3 text-[9px] font-semibold uppercase tracking-[0.15em] text-white/65">
           <ShoppingBag size={13} />
           Your bag has been updated
         </div>
