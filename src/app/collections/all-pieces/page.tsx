@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -61,7 +60,7 @@ function ProductImage({
   src,
   alt,
 }: {
-  src?: string;
+  src?: string | null;
   alt: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -73,10 +72,12 @@ function ProductImage({
   if (!isRealImage(src) || failed) {
     return (
       <div
-        className="flex h-full w-full items-center justify-center"
+        className="relative flex h-full w-full items-center justify-center overflow-hidden"
         style={{ backgroundColor: THEME.surface }}
       >
-        <span className="font-serif text-5xl tracking-[0.2em] text-[#292923]/35">
+        <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-[#292923]/15" />
+        <div className="absolute -bottom-16 -left-12 h-56 w-56 rounded-full border border-[#292923]/15" />
+        <span className="font-serif text-6xl font-light tracking-[-0.1em] text-[#292923]/35">
           T.
         </span>
       </div>
@@ -90,6 +91,40 @@ function ProductImage({
       loading="lazy"
       onError={() => setFailed(true)}
       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+    />
+  );
+}
+
+function HeroImage({ src }: { src?: string | null }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!isRealImage(src) || failed) {
+    return (
+      <div
+        className="absolute inset-0 -z-20 overflow-hidden"
+        style={{ backgroundColor: THEME.stone }}
+      >
+        <div className="absolute -right-20 -top-32 h-[500px] w-[500px] rounded-full border border-[#292923]/15" />
+        <div className="absolute -right-4 -top-16 h-[370px] w-[370px] rounded-full border border-[#292923]/15" />
+        <div className="absolute -bottom-48 left-[25%] h-[550px] w-[550px] rounded-full border border-[#292923]/15" />
+        <span className="absolute right-[8%] top-[18%] font-serif text-[180px] font-light tracking-[-0.1em] text-[#292923]/10 sm:text-[280px]">
+          T.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt="TALA Complete Collection"
+      fetchPriority="high"
+      onError={() => setFailed(true)}
+      className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
     />
   );
 }
@@ -162,13 +197,16 @@ export default function AllPiecesPage() {
     const query = search.trim().toLowerCase();
 
     let result = products.filter((product) => {
-      const matchesSearch =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        product.subtitle?.toLowerCase().includes(query) ||
-        product.category?.toLowerCase().includes(query);
+      const name = product.name?.toLowerCase() ?? "";
+      const subtitle = product.subtitle?.toLowerCase() ?? "";
+      const category = product.category?.toLowerCase() ?? "";
 
-      return matchesSearch;
+      return (
+        !query ||
+        name.includes(query) ||
+        subtitle.includes(query) ||
+        category.includes(query)
+      );
     });
 
     if (sort === "featured") {
@@ -191,7 +229,10 @@ export default function AllPiecesPage() {
   const heroImage =
     (isRealImage(collection?.image_url) && collection?.image_url) ||
     products
-      .flatMap((product) => [product.image, ...(product.images ?? [])])
+      .flatMap((product) => [
+        product.image,
+        ...(product.images ?? []),
+      ])
       .find((image) => isRealImage(image)) ||
     null;
 
@@ -232,26 +273,7 @@ export default function AllPiecesPage() {
         className="relative isolate flex min-h-[570px] items-end overflow-hidden sm:min-h-[690px]"
         style={{ backgroundColor: THEME.stone }}
       >
-        {heroImage ? (
-          <img
-            src={heroImage}
-            alt="TALA Complete Collection"
-            fetchPriority="high"
-            className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
-          />
-        ) : (
-          <div
-            className="absolute inset-0 -z-20 overflow-hidden"
-            style={{ backgroundColor: THEME.stone }}
-          >
-            <div className="absolute -right-20 -top-32 h-[500px] w-[500px] rounded-full border border-[#292923]/15" />
-            <div className="absolute -right-4 -top-16 h-[370px] w-[370px] rounded-full border border-[#292923]/15" />
-            <div className="absolute -bottom-48 left-[25%] h-[550px] w-[550px] rounded-full border border-[#292923]/15" />
-            <span className="absolute right-[8%] top-[18%] font-serif text-[180px] font-light tracking-[-0.1em] text-[#292923]/10 sm:text-[280px]">
-              T.
-            </span>
-          </div>
-        )}
+        <HeroImage src={heroImage} />
 
         <div
           className="absolute inset-0 -z-10 bg-black"
@@ -310,7 +332,7 @@ export default function AllPiecesPage() {
         </div>
       </section>
 
-      {/* Products */}
+      {/* All Products */}
       <section
         id="all-pieces-products"
         className="mx-auto max-w-[1600px] px-5 py-16 sm:px-10 sm:py-24 lg:px-16"
@@ -339,30 +361,6 @@ export default function AllPiecesPage() {
           </p>
         </div>
 
-        {/* Collection Navigation */}
-        <div className="mb-9 flex flex-wrap items-center gap-7 border-b border-[#292923]/15 pb-5">
-          <Link
-            href="/collections/all-pieces"
-            className="border-b border-[#292923] pb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#292923]"
-          >
-            All Pieces
-          </Link>
-
-          <Link
-            href="/collections/sets"
-            className="pb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#625B50] transition hover:text-[#292923]"
-          >
-            Sets
-          </Link>
-
-          <Link
-            href="/collections/jackets"
-            className="pb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#625B50] transition hover:text-[#292923]"
-          >
-            Jackets
-          </Link>
-        </div>
-
         {/* Search and Sorting */}
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
@@ -382,7 +380,7 @@ export default function AllPiecesPage() {
             />
           </div>
 
-          <label className="flex items-center gap-3 text-[9px] uppercase tracking-[0.16em] text-[#625B50]">
+          <label className="flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#625B50]">
             <SlidersHorizontal size={15} strokeWidth={1.5} />
             Sort by
 
@@ -408,8 +406,14 @@ export default function AllPiecesPage() {
                   className="aspect-[3/4]"
                   style={{ backgroundColor: THEME.surface }}
                 />
-                <div className="mt-4 h-3 w-2/3 bg-[#958675]" />
-                <div className="mt-3 h-3 w-1/3 bg-[#958675]" />
+                <div
+                  className="mt-4 h-3 w-2/3"
+                  style={{ backgroundColor: THEME.stone }}
+                />
+                <div
+                  className="mt-3 h-3 w-1/3"
+                  style={{ backgroundColor: THEME.stone }}
+                />
               </div>
             ))}
           </div>
@@ -420,7 +424,7 @@ export default function AllPiecesPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 border-b border-[#292923] pb-2 text-[9px] uppercase tracking-[0.2em]"
+              className="mt-6 border-b border-[#292923] pb-2 text-[9px] font-semibold uppercase tracking-[0.2em]"
             >
               Try again
             </button>
@@ -443,7 +447,7 @@ export default function AllPiecesPage() {
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="mt-8 border-b border-[#292923] pb-2 text-[9px] uppercase tracking-[0.2em]"
+                className="mt-8 border-b border-[#292923] pb-2 text-[9px] font-semibold uppercase tracking-[0.2em]"
               >
                 Clear search
               </button>
@@ -553,10 +557,10 @@ export default function AllPiecesPage() {
           </div>
 
           <Link
-            href="/collections/jackets"
+            href="/collections"
             className="group inline-flex w-fit items-center gap-5 border-b border-[#292923] pb-3 text-[9px] font-semibold uppercase tracking-[0.18em]"
           >
-            Explore the jacket edit
+            Explore all collections
 
             <ArrowUpRight
               size={17}
