@@ -8,6 +8,7 @@ import "./tala-pages.css";
 import AnimationProvider from "@/animations/AnimationProvider";
 import TalaOpening from "@/animations/TalaOpening";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
+import CartAddedToast from "@/components/cart/CartAddedToast";
 
 const talaDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -77,6 +78,7 @@ export default function RootLayout({
         <AnimationProvider>
           <AnnouncementBar />
           {children}
+          <CartAddedToast />
         </AnimationProvider>
       </body>
     </html>
