@@ -68,6 +68,9 @@ export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [preloadedHeroImages, setPreloadedHeroImages] = useState<Set<string>>(
+    () => new Set()
+  );
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -209,16 +212,83 @@ export default function HomePage() {
     };
   }, []);
 
-  // Auto-play. The timer restarts whenever the selected slide changes.
+  // Preload the neighboring hero slides before the slider needs them.
   useEffect(() => {
     if (heroSlides.length < 2) return;
 
-    const timer = window.setInterval(() => {
-      setHeroIndex((current) => (current + 1) % heroSlides.length);
+    const nextIndex = (heroIndex + 1) % heroSlides.length;
+    const previousIndex =
+      (heroIndex - 1 + heroSlides.length) % heroSlides.length;
+
+    const urls = new Set<string>();
+
+    [heroSlides[nextIndex], heroSlides[previousIndex]].forEach((slide) => {
+      if (slide?.image_url) urls.add(slide.image_url);
+      if (slide?.mobile_image_url) urls.add(slide.mobile_image_url);
+    });
+
+    let cancelled = false;
+
+    urls.forEach((url) => {
+      if (preloadedHeroImages.has(url)) return;
+
+      const image = new window.Image();
+      image.decoding = "async";
+
+      const markAsReady = () => {
+        if (cancelled) return;
+
+        setPreloadedHeroImages((current) => {
+          if (current.has(url)) return current;
+
+          const updated = new Set(current);
+          updated.add(url);
+          return updated;
+        });
+      };
+
+      image.onload = markAsReady;
+      image.onerror = markAsReady;
+      image.src = url;
+
+      if (typeof image.decode === "function") {
+        image.decode().then(markAsReady).catch(() => {
+          // onerror handles failed downloads without blocking the slider.
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [heroSlides, heroIndex, preloadedHeroImages]);
+
+  // Keep the three-second interval, but don't switch until the next image is ready.
+  useEffect(() => {
+    if (heroSlides.length < 2) return;
+
+    const nextIndex = (heroIndex + 1) % heroSlides.length;
+    const nextSlide = heroSlides[nextIndex];
+
+    if (!nextSlide?.image_url) return;
+
+    const nextImages = [
+      nextSlide.image_url,
+      ...(nextSlide.mobile_image_url ? [nextSlide.mobile_image_url] : []),
+    ];
+
+    const nextImageIsReady = nextImages.every((url) =>
+      preloadedHeroImages.has(url)
+    );
+
+    if (!nextImageIsReady) return;
+
+    const timer = window.setTimeout(() => {
+      setHeroIndex(nextIndex);
     }, 3000);
 
-    return () => window.clearInterval(timer);
-  }, [heroSlides.length, heroIndex]);
+    return () => window.clearTimeout(timer);
+  }, [heroSlides, heroIndex, preloadedHeroImages]);
 
   const featuredProducts = [...products]
     .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
