@@ -177,9 +177,7 @@ export function preloadHeroImage(
     return cachedRequest;
   }
 
-  let request: Promise<boolean>;
-
-  request = new Promise<boolean>((resolve) => {
+  const request = new Promise<boolean>((resolve) => {
     const image = new window.Image();
 
     let settled = false;
@@ -190,10 +188,6 @@ export function preloadHeroImage(
       settled = true;
 
       if (!success) {
-        /*
-         * Do not keep failed requests in the cache.
-         * This allows a later attempt to retry the image.
-         */
         if (heroImageCache.get(url) === request) {
           heroImageCache.delete(url);
         }
@@ -216,11 +210,6 @@ export function preloadHeroImage(
 
     image.decoding = "async";
     image.loading = "eager";
-
-    /*
-     * Preloaded images are secondary to the active hero.
-     * Keep their browser priority low.
-     */
     image.fetchPriority = "low";
 
     image.onload = () => {
@@ -233,9 +222,6 @@ export function preloadHeroImage(
 
     image.src = url;
 
-    /*
-     * Handle images already available in browser cache.
-     */
     if (image.complete) {
       if (image.naturalWidth > 0) {
         void decodeImage();
@@ -312,10 +298,6 @@ export function HeroPreloader({
       void preloadHeroSlide(nextSlide);
     };
 
-    /*
-     * Let the active hero begin rendering first.
-     * Then prepare the next slide.
-     */
     if (typeof window !== "undefined") {
       const idleWindow = window as Window & {
         requestIdleCallback?: (
