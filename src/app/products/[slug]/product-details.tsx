@@ -15,7 +15,7 @@ import {
   ZoomIn,
   Image as ImageIcon,
 } from "lucide-react";
-import { addToTalaCart } from "@/lib/tala-cart";
+import { addToTalaCart, useCartCount } from "@/lib/tala-cart";
 
 type Product = {
   id: string;
@@ -69,6 +69,8 @@ export default function ProductDetails({
   variants: Variant[];
   images: string[];
 }) {
+  const cartCount = useCartCount();
+
   const activeVariants = useMemo(
     () => variants.filter((variant) => variant.is_active),
     [variants]
@@ -424,10 +426,16 @@ export default function ProductDetails({
 
         <Link
           href="/cart"
-          aria-label="Shopping bag"
-          className="text-[#292923] transition hover:text-[#59633D]"
+          aria-label={`Shopping bag, ${cartCount} items`}
+          className="relative flex h-11 w-11 items-center justify-center text-[#292923] transition hover:text-[#59633D]"
         >
           <ShoppingBag size={21} strokeWidth={1.3} />
+
+          {cartCount > 0 && (
+            <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#D8ED83] px-1 text-[9px] font-bold leading-none text-[#292923] shadow-sm">
+              {cartCount > 99 ? "99+" : cartCount}
+            </span>
+          )}
         </Link>
       </header>
 
