@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,52 @@ type HeroImageProps = {
   onError?: () => void;
 };
 
+const HERO_SIZES = "100vw";
+
+function HeroFallback({
+  alt,
+  fallback,
+  className,
+  imageClassName,
+  priority,
+}: {
+  alt: string;
+  fallback?: string;
+  className?: string;
+  imageClassName?: string;
+  priority: boolean;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={alt}
+      className={cn(
+        "absolute inset-0 flex items-center justify-center overflow-hidden",
+        "bg-[radial-gradient(ellipse_at_70%_25%,#777064_0%,#403B35_48%,#24221F_100%)]",
+        className
+      )}
+    >
+      {fallback ? (
+        <img
+          src={fallback}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
+          className={cn(
+            "h-full w-full object-cover",
+            imageClassName
+          )}
+        />
+      ) : (
+        <span className="text-sm font-light tracking-[0.42em] text-white/65">
+          TALA
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function HeroImage({
   src,
   mobileSrc,
@@ -30,12 +77,13 @@ export default function HeroImage({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const imageSrc = src?.trim() || "";
+  const mobileImageSrc = mobileSrc?.trim() || "";
+
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
-  }, [src, mobileSrc]);
-
-  const imageSrc = src?.trim();
+  }, [imageSrc, mobileImageSrc]);
 
   const handleLoad = () => {
     setLoaded(true);
@@ -51,28 +99,13 @@ export default function HeroImage({
 
   if (!imageSrc || failed) {
     return (
-      <div
-        role="img"
-        aria-label={alt}
-        className={cn(
-          "absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_70%_25%,#777064_0%,#403B35_48%,#24221F_100%)]",
-          className
-        )}
-      >
-        {fallback ? (
-          <img
-            src={fallback}
-            alt={alt}
-            className={cn("h-full w-full object-cover", imageClassName)}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-          />
-        ) : (
-          <span className="text-sm font-light tracking-[0.42em] text-white/65">
-            TALA
-          </span>
-        )}
-      </div>
+      <HeroFallback
+        alt={alt}
+        fallback={fallback}
+        className={className}
+        imageClassName={imageClassName}
+        priority={priority}
+      />
     );
   }
 
@@ -92,25 +125,28 @@ export default function HeroImage({
       )}
 
       <picture className="absolute inset-0 block h-full w-full">
-        {mobileSrc?.trim() && (
+        {mobileImageSrc && (
           <source
             media="(max-width: 767px)"
-            srcSet={mobileSrc.trim()}
+            srcSet={mobileImageSrc}
           />
         )}
 
-        <img
+        <Image
           src={imageSrc}
           alt={alt}
+          fill
+          priority={priority}
+          sizes={HERO_SIZES}
           draggable={false}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={priority ? "high" : "auto"}
           onLoad={handleLoad}
           onError={handleError}
           className={cn(
-            "h-full w-full object-cover object-center transition-[opacity,transform] duration-700 ease-out",
-            loaded ? "scale-100 opacity-100" : "scale-[1.015] opacity-0",
+            "object-cover object-center",
+            "transition-[opacity,transform] duration-700 ease-out",
+            loaded
+              ? "scale-100 opacity-100"
+              : "scale-[1.015] opacity-0",
             imageClassName
           )}
         />
