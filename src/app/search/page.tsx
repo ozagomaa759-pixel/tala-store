@@ -11,7 +11,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
   Search,
   X,
@@ -108,7 +107,6 @@ export default function SearchPage() {
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Read the initial search query from the URL.
   useEffect(() => {
     const params = new URLSearchParams(
       window.location.search
@@ -117,7 +115,6 @@ export default function SearchPage() {
     setQuery(params.get("q") ?? "");
   }, []);
 
-  // Load real published products.
   useEffect(() => {
     let active = true;
 
@@ -152,7 +149,6 @@ export default function SearchPage() {
     };
   }, [reloadKey]);
 
-  // Keep wishlist synchronized with the store.
   useEffect(() => {
     setFavorites(readFavorites());
 
@@ -175,8 +171,6 @@ export default function SearchPage() {
     [query]
   );
 
-  // Search across product names, descriptions,
-  // categories, colors, sizes and tags.
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
@@ -261,7 +255,6 @@ export default function SearchPage() {
     });
   }, []);
 
-  // Add the first genuinely available variant.
   const handleAddToCart = useCallback(
     (product: Product) => {
       const variant = product.variants?.find(
@@ -316,7 +309,6 @@ export default function SearchPage() {
 
   return (
     <main className="min-h-screen bg-[#F5F1EB] text-[#302A25]">
-      {/* Header */}
       <header className="border-b border-[#DED7CC]">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between px-5 py-5 sm:px-10 lg:px-16">
           <Link
@@ -339,7 +331,6 @@ export default function SearchPage() {
         </div>
       </header>
 
-      {/* Search introduction */}
       <section className="relative overflow-hidden bg-[#292620] text-[#F5F1EB]">
         <div className="pointer-events-none absolute -right-32 -top-48 h-[500px] w-[500px] rounded-full border border-white/[0.08] sm:h-[700px] sm:w-[700px]" />
 
@@ -368,7 +359,6 @@ export default function SearchPage() {
             the pieces that speak to you.
           </p>
 
-          {/* Search input */}
           <form
             onSubmit={handleSearchSubmit}
             className="mt-12 flex max-w-3xl items-center gap-4 border-b border-white/35 pb-4 transition-colors focus-within:border-[#D8ED83]"
@@ -409,7 +399,6 @@ export default function SearchPage() {
             </button>
           </form>
 
-          {/* Popular searches */}
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <span className="text-[9px] uppercase tracking-[0.2em] text-white/35">
               Explore
@@ -429,7 +418,6 @@ export default function SearchPage() {
         </div>
       </section>
 
-      {/* Search results */}
       <section className="mx-auto max-w-[1500px] px-5 py-14 sm:px-10 sm:py-20 lg:px-16">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-5 border-b border-[#DED7CC] pb-6">
           <div>
@@ -491,7 +479,6 @@ export default function SearchPage() {
           </div>
         </div>
 
-        {/* Loading state */}
         {isLoading && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
@@ -508,7 +495,6 @@ export default function SearchPage() {
           </div>
         )}
 
-        {/* Error state */}
         {!isLoading && hasError && (
           <div className="border border-[#DED7CC] bg-white/40 px-6 py-20 text-center">
             <h3 className="font-serif text-2xl font-light">
@@ -532,7 +518,6 @@ export default function SearchPage() {
           </div>
         )}
 
-        {/* Results */}
         {!isLoading &&
           !hasError &&
           filteredProducts.length > 0 && (
@@ -550,7 +535,6 @@ export default function SearchPage() {
             </div>
           )}
 
-        {/* Empty state */}
         {!isLoading &&
           !hasError &&
           filteredProducts.length === 0 && (
@@ -585,7 +569,6 @@ export default function SearchPage() {
           )}
       </section>
 
-      {/* Closing strip */}
       <section className="border-t border-[#DED7CC]">
         <div className="mx-auto flex max-w-[1500px] flex-col items-start justify-between gap-5 px-5 py-10 sm:flex-row sm:items-center sm:px-10 lg:px-16">
           <p className="font-serif text-xl font-light text-[#6E6256]">
