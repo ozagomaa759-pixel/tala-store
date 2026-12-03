@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -86,7 +87,7 @@ function ProductImage({
 
   return (
     <img
-      src={src}
+      src={src ?? undefined}
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
@@ -120,7 +121,7 @@ function HeroImage({ src }: { src?: string | null }) {
 
   return (
     <img
-      src={src}
+      src={src ?? undefined}
       alt="TALA Complete Collection"
       fetchPriority="high"
       onError={() => setFailed(true)}
