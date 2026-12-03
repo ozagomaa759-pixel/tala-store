@@ -115,6 +115,17 @@ function getSlideKey(slide?: HeroSlide): string {
 function getSlideContent(
   slide?: HeroSlide
 ): SlideContent {
+  const button =
+    slide?.button_text?.trim() ||
+    DEFAULT_CONTENT.button;
+
+  const configuredLink =
+    slide?.button_link?.trim() ||
+    DEFAULT_CONTENT.link;
+
+  const isDiscoverCollection =
+    /discover\s+(the\s+)?collection/i.test(button);
+
   return {
     title:
       slide?.title?.trim() ||
@@ -128,13 +139,11 @@ function getSlideContent(
       slide?.description?.trim() ||
       DEFAULT_CONTENT.description,
 
-    button:
-      slide?.button_text?.trim() ||
-      DEFAULT_CONTENT.button,
+    button,
 
-    link:
-      slide?.button_link?.trim() ||
-      DEFAULT_CONTENT.link,
+    link: isDiscoverCollection
+      ? "/collections/all-pieces"
+      : configuredLink,
   };
 }
 
