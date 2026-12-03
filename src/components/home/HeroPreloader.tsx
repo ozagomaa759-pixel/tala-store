@@ -3,20 +3,113 @@
 
 import { useEffect } from "react";
 
-type HeroSlide = {
+export type HeroSlideImage = {
   image_url: string;
   mobile_image_url: string | null;
 };
 
-type HeroPreloaderProps = {
-  slides: HeroSlide[];
-  activeIndex: number;
-};
+const heroImageCache = new Map<string, Promise<boolean>>();
 
-export default function HeroPreloader({
+function normalizeImageUrl(url: string | null | undefined): string {
+  return typeof url === "string" ? url.trim() : "";
+}
+
+export function preloadHeroImage(
+  source: string | null | undefined
+): Promise<boolean> {
+  const url = normalizeImageUrl(source);
+
+  if (!url) {
+    return Promise.resolve(false);
+  }
+
+  const existingRequest = heroImageCache.get(url);
+
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const request = new Promise<boolean>((resolve) => {
+    const image = new window.Image();
+
+    let settled = false;
+
+    const finish = (success: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(success);
+    };
+
+    const decodeImage = async () => {
+      try {
+        if (typeof image.decode === "function") {
+          await image.decode();
+        }
+
+        finish(image.naturalWidth > 0);
+      } catch {
+        finish(image.naturalWidth > 0);
+      }
+    };
+
+    image.decoding = "async";
+    image.onload = () => {
+      void decodeImage();
+    };
+
+    image.onerror = () => {
+      finish(false);
+    };
+
+    image.src = url;
+
+    if (image.complete) {
+      if (image.naturalWidth > 0) {
+        void decodeImage();
+      } else {
+        finish(false);
+      }
+    }
+  });
+
+  heroImageCache.set(url, request);
+
+  return request;
+}
+
+export async function preloadHeroSlide(
+  slide: HeroSlideImage | null | undefined
+): Promise<boolean> {
+  if (!slide) return false;
+
+  const mobileUrl = normalizeImageUrl(slide.mobile_image_url);
+  const desktopUrl = normalizeImageUrl(slide.image_url);
+
+  const selectedUrl =
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches &&
+    mobileUrl
+      ? mobileUrl
+      : desktopUrl;
+
+  return preloadHeroImage(selectedUrl);
+}
+
+export async function preloadHeroSlides(
+  slides: Array<HeroSlideImage | null | undefined>
+): Promise<boolean[]> {
+  return Promise.all(
+    slides.map((slide) => preloadHeroSlide(slide))
+  );
+}
+
+export function HeroPreloader({
   slides,
   activeIndex,
-}: HeroPreloaderProps) {
+}: {
+  slides: HeroSlideImage[];
+  activeIndex: number;
+}) {
   useEffect(() => {
     if (slides.length < 2) return;
 
@@ -24,33 +117,23 @@ export default function HeroPreloader({
     const previousIndex =
       (activeIndex - 1 + slides.length) % slides.length;
 
-    const urls = new Set<string>();
+    const nearbySlides = [
+      slides[nextIndex],
+      slides[previousIndex],
+    ];
 
-    [slides[nextIndex], slides[previousIndex]].forEach((slide) => {
-      if (slide?.image_url) urls.add(slide.image_url);
-      if (slide?.mobile_image_url) urls.add(slide.mobile_image_url);
+    nearbySlides.forEach((slide) => {
+      void preloadHeroSlide(slide);
     });
-
-    const images: HTMLImageElement[] = [];
-
-    urls.forEach((url) => {
-      const image = new window.Image();
-      image.decoding = "async";
-      image.src = url;
-      images.push(image);
-
-      if (typeof image.decode === "function") {
-        image.decode().catch(() => {});
-      }
-    });
-
-    return () => {
-      images.forEach((image) => {
-        image.onload = null;
-        image.onerror = null;
-      });
-    };
   }, [slides, activeIndex]);
 
   return null;
+}
+
+export function getHeroImageCacheSize(): number {
+  return heroImageCache.size;
+}
+
+export function clearHeroImageCache(): void {
+  heroImageCache.clear();
 }
