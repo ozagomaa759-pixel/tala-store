@@ -95,9 +95,7 @@ export default function Header() {
 
     closePanels();
 
-    router.push(
-      `/collections/all-pieces?q=${encodeURIComponent(query)}`
-    );
+    router.push(`/search?q=${encodeURIComponent(query)}`);
   }
 
   return (
