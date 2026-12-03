@@ -58,6 +58,19 @@ function notifyCartUpdated(): void {
   window.dispatchEvent(new Event("tala-cart-updated"));
 }
 
+function notifyItemAdded(item: CartItem): void {
+  if (!isBrowser()) return;
+
+  window.dispatchEvent(
+    new CustomEvent("tala-cart-item-added", {
+      detail: {
+        name: item.name,
+        quantity: item.quantity,
+      },
+    })
+  );
+}
+
 function createItemId(): string {
   if (
     isBrowser() &&
@@ -131,10 +144,7 @@ export function addToCart(item: NewCartItem): CartItem[] {
     return currentCart;
   }
 
-  const quantity = Math.min(
-    MAX_ITEM_QUANTITY,
-    requestedQuantity
-  );
+  const quantity = Math.min(MAX_ITEM_QUANTITY, requestedQuantity);
 
   const existingIndex = currentCart.findIndex(
     (existing) =>
@@ -173,6 +183,20 @@ export function addToCart(item: NewCartItem): CartItem[] {
   }
 
   saveCart(updatedCart);
+
+  const addedItem = updatedCart.find(
+    (cartItem) =>
+      cartItem.productId === item.productId &&
+      cartItem.size === item.size &&
+      cartItem.color === item.color
+  );
+
+  if (addedItem) {
+    notifyItemAdded({
+      ...addedItem,
+      quantity,
+    });
+  }
 
   return updatedCart;
 }
