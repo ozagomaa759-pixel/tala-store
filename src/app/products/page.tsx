@@ -49,6 +49,13 @@ import {
 
 import { getTalaProducts } from "@/lib/tala-products";
 
+import {
+  productsPageVariants,
+  productGridVariants,
+  productItemVariants,
+  productModalVariants,
+} from "@/lib/products-motion";
+
 // TALA Products — New Discover Experience
 import "./products-discover.css";
 
@@ -249,63 +256,6 @@ function writeFavorites(
     );
   }
 }
-
-/* ---------------------------------------------------------
-   ANIMATION SETTINGS
---------------------------------------------------------- */
-
-const pageVariants = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: {
-      duration: 0.45,
-      staggerChildren: 0.06,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: {
-    opacity: 0,
-    y: 18,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: "easeOut" as const,
-    },
-  },
-};
-
-const modalVariants = {
-  hidden: {
-    opacity: 0,
-    scale: 0.97,
-    y: 12,
-  },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.25,
-      ease: "easeOut" as const,
-    },
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.98,
-    y: 8,
-    transition: {
-      duration: 0.18,
-    },
-  },
-};
 
 /* ---------------------------------------------------------
    END OF PART 1
@@ -643,7 +593,7 @@ function ProductImage({
     <div
       className={`relative h-full w-full overflow-hidden bg-[#EAE3D9] ${className}`}
     >
-      {!imageError ? (
+      {!imageError && product.image?.trim() ? (
         <Image
           src={product.image}
           alt={product.name}
@@ -944,7 +894,7 @@ function ProductCard({
   if (viewMode === "list") {
     return (
       <motion.article
-        variants={itemVariants}
+        variants={productItemVariants}
         custom={index}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -1045,7 +995,7 @@ function ProductCard({
 
   return (
     <motion.article
-      variants={itemVariants}
+      variants={productItemVariants}
       custom={index}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -1208,12 +1158,15 @@ function QuickViewGallery({
 }: {
   product: Product;
 }) {
-  const images = useMemo(
-    () => product.images.length
-      ? product.images
-      : [product.image],
-    [product.images, product.image]
-  );
+  const images = useMemo(() => {
+    const gallery = (product.images ?? []).filter(
+      (image): image is string =>
+        typeof image === "string" && image.trim().length > 0
+    );
+
+    if (gallery.length > 0) return gallery;
+    return product.image?.trim() ? [product.image] : [];
+  }, [product.images, product.image]);
 
   const [activeImage, setActiveImage] = useState(
     images[0] ?? product.image
@@ -1226,14 +1179,21 @@ function QuickViewGallery({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="group relative aspect-[4/5] overflow-hidden bg-[#EAE3D9]">
-        <Image
-          key={activeImage}
-          src={activeImage}
-          alt={product.name}
-          fill
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.025]"
-        />
+        {activeImage?.trim() ? (
+          <Image
+            key={activeImage}
+            src={activeImage}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.025]"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-[#9A8C7D]">
+            <ShoppingBag size={32} strokeWidth={1} />
+            <span className="text-[10px] uppercase tracking-[0.2em]">TALA</span>
+          </div>
+        )}
 
         <div className="absolute left-4 top-4">
           <ProductBadges product={product} />
@@ -1541,7 +1501,7 @@ function QuickViewModal({
           }}
         >
           <motion.div
-            variants={modalVariants}
+            variants={productModalVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
@@ -2572,6 +2532,26 @@ function ProductsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (selectedCategory === "All") {
+      params.delete("category");
+    } else {
+      params.set("category", selectedCategory.toLowerCase());
+    }
+
+    if (search.trim()) {
+      params.set("q", search.trim());
+    } else {
+      params.delete("q");
+    }
+
+    const query = params.toString();
+    const nextUrl = query ? `/products?${query}` : "/products";
+    window.history.replaceState({}, "", nextUrl);
+  }, [selectedCategory, search]);
+
   const [sortBy, setSortBy] =
     useState<SortOption>("featured");
 
@@ -3035,6 +3015,7 @@ const categoryCounts = useMemo(() => {
     selectedCategory,
     maxPrice,
     onlyFavorites,
+    favorites,
     newOnly,
     bestSellersOnly,
     sortBy,
@@ -3194,7 +3175,7 @@ const categoryCounts = useMemo(() => {
           </SectionEyebrow>
 
           <motion.h1
-            variants={pageVariants}
+            variants={productsPageVariants}
             initial="hidden"
             animate="visible"
             className="mx-auto mt-5 max-w-4xl font-serif text-4xl leading-[1.08] tracking-[-0.035em] text-[#302A24] sm:text-5xl md:text-7xl"
@@ -3377,7 +3358,7 @@ const categoryCounts = useMemo(() => {
             ) : (
               <motion.div
                 key={viewMode}
-                variants={pageVariants}
+                variants={productGridVariants}
                 initial="hidden"
                 animate="visible"
                 className={
@@ -3389,7 +3370,7 @@ const categoryCounts = useMemo(() => {
                 {visibleProducts.map((product, index) => (
                   <motion.div
                     key={product.id}
-                    variants={itemVariants}
+                    variants={productItemVariants}
                     custom={index}
                   >
                     <ProductCard
