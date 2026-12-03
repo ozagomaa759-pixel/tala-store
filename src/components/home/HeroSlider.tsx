@@ -39,14 +39,23 @@ import {
   type HeroSlideImage,
 } from "@/components/home/HeroPreloader";
 
-/* =========================================================
-   TALA — SIGNATURE HERO EXPERIENCE
-   Luxury editorial direction × modern Gen Z energy
-   ========================================================= */
+import {
+  TALA_EASE,
+  TALA_HOVER,
+  TALA_TAP,
+  TALA_TRANSITIONS,
+  TALA_VARIANTS,
+} from "@/lib/animations";
 
-/* ---------------------------------------------------------
-   TYPES
-   --------------------------------------------------------- */
+/* ============================================================
+   TALA SIGNATURE HERO
+   Central Motion System Integration
+   Luxury Editorial × Modern Gen Z
+   ============================================================ */
+
+/* ============================================================
+   01. TYPES
+   ============================================================ */
 
 export type HeroSlide = HeroSlideImage & {
   id: string;
@@ -65,8 +74,6 @@ type HeroSliderProps = {
   fallbackImage?: string;
 };
 
-type Direction = 1 | -1;
-
 type SlideContent = {
   title: string;
   subtitle: string;
@@ -75,20 +82,14 @@ type SlideContent = {
   link: string;
 };
 
-/* ---------------------------------------------------------
-   ART DIRECTION
-   --------------------------------------------------------- */
+/* ============================================================
+   02. HERO CONFIGURATION
+   ============================================================ */
 
 const AUTOPLAY_DELAY = 3000;
 const SWIPE_THRESHOLD = 48;
 
-const COLORS = {
-  charcoal: "#24221F",
-  lime: "#D8ED83",
-  white: "#FFFFFF",
-};
-
-const DEFAULT_CONTENT = {
+const DEFAULT_CONTENT: SlideContent = {
   title: "NOT HERE TO BLEND IN.",
   subtitle: "A DIFFERENT KIND OF EVERYDAY.",
   description:
@@ -97,68 +98,17 @@ const DEFAULT_CONTENT = {
   link: "/collections/all-pieces",
 };
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-const TEXT_EASE = [0.16, 1, 0.3, 1] as const;
+/* ============================================================
+   03. HELPERS
+   ============================================================ */
 
-/* ---------------------------------------------------------
-   ANIMATION SYSTEM
-   --------------------------------------------------------- */
-
-const imageVariants = {
-  initial: {
-    opacity: 0,
-    scale: 1.035,
-  },
-  animate: {
-    opacity: 1,
-    scale: 1,
-  },
-  exit: {
-    opacity: 0,
-    scale: 1.012,
-  },
-};
-
-const contentVariants = {
-  initial: {
-    opacity: 0,
-    y: 20,
-  },
-  animate: {
-    opacity: 1,
-    y: 0,
-  },
-  exit: {
-    opacity: 0,
-    y: -8,
-  },
-};
-
-const eyebrowVariants = {
-  initial: {
-    opacity: 0,
-    x: -10,
-  },
-  animate: {
-    opacity: 1,
-    x: 0,
-  },
-  exit: {
-    opacity: 0,
-    x: 5,
-  },
-};
-
-/* ---------------------------------------------------------
-   HELPERS
-   --------------------------------------------------------- */
-
-function clampIndex(index: number, length: number) {
+function clampIndex(index: number, length: number): number {
   if (length <= 0) return 0;
+
   return ((index % length) + length) % length;
 }
 
-function getSlideKey(slide?: HeroSlide) {
+function getSlideKey(slide?: HeroSlide): string {
   return slide?.id || "tala-default-hero";
 }
 
@@ -188,13 +138,13 @@ function getSlideContent(
   };
 }
 
-function isExternalLink(url: string) {
+function isExternalLink(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
 
-/* =========================================================
-   HERO COMPONENT
-   ========================================================= */
+/* ============================================================
+   04. HERO COMPONENT
+   ============================================================ */
 
 export default function HeroSlider({
   slides,
@@ -202,33 +152,29 @@ export default function HeroSlider({
   onOpenMenu,
   fallbackImage,
 }: HeroSliderProps) {
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      ACCESSIBILITY
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const reducedMotion = useReducedMotion();
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      STATE
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [imageReady, setImageReady] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
-  const [direction, setDirection] = useState<Direction>(1);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      REFS
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const activeIndexRef = useRef(0);
-
   const slidesRef = useRef<HeroSlide[]>([]);
-
   const timerRef = useRef<number | null>(null);
-
   const mountedRef = useRef(true);
 
   const pointerStartRef = useRef<{
@@ -239,9 +185,9 @@ export default function HeroSlider({
 
   const progressControls = useAnimationControls();
 
-  /* -------------------------------------------------------
-     NORMALIZED SLIDES
-     ------------------------------------------------------- */
+  /* ----------------------------------------------------------
+     NORMALIZE SLIDES
+     ---------------------------------------------------------- */
 
   const safeSlides = useMemo(() => {
     return (slides || [])
@@ -261,7 +207,6 @@ export default function HeroSlider({
   }, [slides]);
 
   const slideCount = safeSlides.length;
-
   const hasMultipleSlides = slideCount > 1;
 
   const safeIndex = clampIndex(
@@ -270,7 +215,6 @@ export default function HeroSlider({
   );
 
   const activeSlide = safeSlides[safeIndex];
-
   const activeKey = getSlideKey(activeSlide);
 
   const content = useMemo(
@@ -291,9 +235,9 @@ export default function HeroSlider({
     isFocused ||
     !pageVisible;
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      KEEP REFERENCES CURRENT
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
@@ -303,9 +247,9 @@ export default function HeroSlider({
     slidesRef.current = safeSlides;
   }, [safeSlides]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      LIFECYCLE
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     mountedRef.current = true;
@@ -319,10 +263,9 @@ export default function HeroSlider({
     };
   }, []);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      PAGE VISIBILITY
-     Stop autoplay when the visitor leaves the tab.
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -346,9 +289,9 @@ export default function HeroSlider({
     };
   }, []);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      SLIDE COUNT SAFETY
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     if (slideCount === 0) {
@@ -362,9 +305,9 @@ export default function HeroSlider({
     }
   }, [activeIndex, slideCount]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      IMAGE RESET
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     setImageReady(!imageSource);
@@ -380,9 +323,9 @@ export default function HeroSlider({
     progressControls,
   ]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      IMAGE EVENTS
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const handleImageLoad = useCallback(() => {
     if (!mountedRef.current) return;
@@ -396,9 +339,9 @@ export default function HeroSlider({
     setImageReady(true);
   }, []);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      TIMER MANAGEMENT
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const clearAutoplayTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -407,15 +350,12 @@ export default function HeroSlider({
     }
   }, []);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      SLIDE NAVIGATION
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const changeSlide = useCallback(
-    (
-      nextIndex: number,
-      nextDirection: Direction
-    ) => {
+    (nextIndex: number) => {
       if (slideCount < 2) return;
 
       clearAutoplayTimer();
@@ -431,7 +371,6 @@ export default function HeroSlider({
         return;
       }
 
-      setDirection(nextDirection);
       setImageReady(false);
 
       activeIndexRef.current = normalizedIndex;
@@ -442,33 +381,23 @@ export default function HeroSlider({
   );
 
   const goToNext = useCallback(() => {
-    changeSlide(
-      activeIndexRef.current + 1,
-      1
-    );
+    changeSlide(activeIndexRef.current + 1);
   }, [changeSlide]);
 
   const goToPrevious = useCallback(() => {
-    changeSlide(
-      activeIndexRef.current - 1,
-      -1
-    );
+    changeSlide(activeIndexRef.current - 1);
   }, [changeSlide]);
 
   const goToSlide = useCallback(
     (index: number) => {
-      const nextDirection: Direction =
-        index >= activeIndexRef.current ? 1 : -1;
-
-      changeSlide(index, nextDirection);
+      changeSlide(index);
     },
     [changeSlide]
   );
 
-  /* -------------------------------------------------------
-     NEIGHBORING IMAGE PRELOAD
-     Prepare the next and previous campaigns quietly.
-     ------------------------------------------------------- */
+  /* ----------------------------------------------------------
+     NEXT IMAGE PRELOAD
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     if (slideCount < 2) return;
@@ -478,30 +407,49 @@ export default function HeroSlider({
       slideCount
     );
 
-    const previousIndex = clampIndex(
-      safeIndex - 1,
-      slideCount
-    );
-
     const nextSlide = safeSlides[nextIndex];
-
-    const previousSlide = safeSlides[previousIndex];
 
     let cancelled = false;
 
-    const preloadNearby = async () => {
-      await Promise.allSettled([
-        preloadHeroSlide(nextSlide),
-        preloadHeroSlide(previousSlide),
-      ]);
+    const preloadNext = () => {
+      if (cancelled || !nextSlide) return;
 
-      if (cancelled) return;
+      void preloadHeroSlide(nextSlide);
     };
 
-    void preloadNearby();
+    if (typeof window !== "undefined") {
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (
+          callback: () => void,
+          options?: { timeout: number }
+        ) => number;
+
+        cancelIdleCallback?: (id: number) => void;
+      };
+
+      if (idleWindow.requestIdleCallback) {
+        const idleId = idleWindow.requestIdleCallback(
+          preloadNext,
+          { timeout: 1200 }
+        );
+
+        return () => {
+          cancelled = true;
+
+          idleWindow.cancelIdleCallback?.(idleId);
+        };
+      }
+    }
+
+    const fallbackId = window.setTimeout(
+      preloadNext,
+      250
+    );
 
     return () => {
       cancelled = true;
+
+      window.clearTimeout(fallbackId);
     };
   }, [
     safeIndex,
@@ -509,10 +457,10 @@ export default function HeroSlider({
     slideCount,
   ]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      AUTOPLAY
-     Three seconds after the current image is ready.
-     ------------------------------------------------------- */
+     Three seconds after the active image is ready.
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     clearAutoplayTimer();
@@ -528,8 +476,6 @@ export default function HeroSlider({
         activeIndexRef.current + 1,
         slidesRef.current.length
       );
-
-      setDirection(1);
 
       activeIndexRef.current = nextIndex;
 
@@ -547,9 +493,9 @@ export default function HeroSlider({
     isPaused,
   ]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      PROGRESS ANIMATION
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   useEffect(() => {
     progressControls.stop();
@@ -566,9 +512,10 @@ export default function HeroSlider({
 
     progressControls.start({
       scaleX: 1,
+
       transition: {
         duration: AUTOPLAY_DELAY / 1000,
-        ease: "linear",
+        ease: TALA_EASE.linear,
       },
     });
 
@@ -583,9 +530,9 @@ export default function HeroSlider({
     progressControls,
   ]);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      KEYBOARD NAVIGATION
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -608,9 +555,9 @@ export default function HeroSlider({
     ]
   );
 
-  /* -------------------------------------------------------
-     TOUCH / POINTER SWIPE
-     ------------------------------------------------------- */
+  /* ----------------------------------------------------------
+     POINTER / TOUCH SWIPE
+     ---------------------------------------------------------- */
 
   const handlePointerDown = useCallback(
     (event: PointerEvent<HTMLElement>) => {
@@ -674,9 +621,9 @@ export default function HeroSlider({
     pointerStartRef.current = null;
   }, []);
 
-  /* -------------------------------------------------------
+  /* ----------------------------------------------------------
      HOVER AND FOCUS
-     ------------------------------------------------------- */
+     ---------------------------------------------------------- */
 
   const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
@@ -694,49 +641,38 @@ export default function HeroSlider({
     setIsFocused(false);
   }, []);
 
-  /* -------------------------------------------------------
-     TRANSITIONS
-     ------------------------------------------------------- */
+  /* ----------------------------------------------------------
+     MOTION SETTINGS
+     Central TALA motion presets are used throughout.
+     ---------------------------------------------------------- */
+
+  const motionTransition = reducedMotion
+    ? { duration: 0 }
+    : undefined;
 
   const imageTransition = reducedMotion
     ? { duration: 0 }
-    : {
-        opacity: {
-          duration: 0.65,
-          ease: EASE,
-        },
-        scale: {
-          duration: 1.1,
-          ease: EASE,
-        },
-      };
-
-  const textTransition = reducedMotion
-    ? { duration: 0 }
-    : {
-        duration: 0.52,
-        ease: TEXT_EASE,
-      };
-
-  /* -------------------------------------------------------
-     CTA CONTENT
-     ------------------------------------------------------- */
+    : TALA_TRANSITIONS.hero;
 
   const ctaContent = (
     <>
       <span>{content.button}</span>
 
-      <ArrowUpRight
-        size={17}
-        strokeWidth={1.4}
-        className="shrink-0 transition-transform duration-300 group-hover/cta:translate-x-1 group-hover/cta:-translate-y-1"
-      />
+      <motion.span
+        variants={TALA_VARIANTS.buttonIcon}
+        className="shrink-0"
+      >
+        <ArrowUpRight
+          size={17}
+          strokeWidth={1.4}
+        />
+      </motion.span>
     </>
   );
 
-  /* =======================================================
-     RENDER
-     ======================================================= */
+  /* ============================================================
+     05. RENDER
+     ============================================================ */
 
   return (
     <section
@@ -765,15 +701,22 @@ export default function HeroSlider({
         sm:min-h-[700px]
       "
     >
-      {/* =================================================
+      {/* ========================================================
           BACKGROUND IMAGE
-         ================================================= */}
+         ======================================================== */}
 
-      <div className="absolute inset-0 z-0 overflow-hidden bg-[#24221F]">
-        <AnimatePresence initial={false} mode="sync">
+      <div className="
+        absolute inset-0 z-0
+        overflow-hidden
+        bg-[#24221F]
+      ">
+        <AnimatePresence
+          initial={false}
+          mode="sync"
+        >
           <motion.div
             key={activeKey}
-            variants={imageVariants}
+            variants={TALA_VARIANTS.heroImage}
             initial="initial"
             animate="animate"
             exit="exit"
@@ -794,23 +737,10 @@ export default function HeroSlider({
                 will-change-transform
               "
             />
-
-            {!reducedMotion && (
-              <motion.div
-                aria-hidden="true"
-                initial={{ scale: 1.035 }}
-                animate={{ scale: 1 }}
-                transition={{
-                  duration: 5.5,
-                  ease: "linear",
-                }}
-                className="pointer-events-none absolute inset-0"
-              />
-            )}
           </motion.div>
         </AnimatePresence>
 
-        {/* Image contrast and cinematic depth */}
+        {/* Cinematic contrast */}
 
         <div
           aria-hidden="true"
@@ -859,23 +789,23 @@ export default function HeroSlider({
         />
       </div>
 
-      {/* =================================================
+      {/* ========================================================
           TOP NAVIGATION
-         ================================================= */}
+         ======================================================== */}
 
-      <header
-        className="
-          absolute inset-x-0 top-0 z-30
-          flex items-center justify-between
-          px-5 pt-6
-          sm:px-10 sm:pt-8
-          md:px-16
-        "
-      >
-        <button
+      <header className="
+        absolute inset-x-0 top-0 z-30
+        flex items-center justify-between
+        px-5 pt-6
+        sm:px-10 sm:pt-8
+        md:px-16
+      ">
+        <motion.button
           type="button"
           onClick={onOpenMenu}
           aria-label="Open navigation menu"
+          whileHover={reducedMotion ? undefined : TALA_HOVER.subtle}
+          whileTap={reducedMotion ? undefined : TALA_TAP.button}
           className="
             group/menu
             flex h-11 w-11
@@ -884,7 +814,7 @@ export default function HeroSlider({
             bg-black/[0.05]
             text-white
             backdrop-blur-sm
-            transition-all duration-300
+            transition-colors duration-300
             hover:border-[#D8ED83]
             hover:bg-[#D8ED83]
             hover:text-[#24221F]
@@ -901,7 +831,7 @@ export default function HeroSlider({
               group-hover/menu:rotate-[-8deg]
             "
           />
-        </button>
+        </motion.button>
 
         <Link
           href="/"
@@ -919,144 +849,125 @@ export default function HeroSlider({
           TALA
         </Link>
 
-        <Link
-          href="/cart"
-          aria-label={`Shopping bag, ${cartCount} items`}
-          className="
-            relative
-            flex h-11 w-11
-            items-center justify-center
-            border border-white/45
-            bg-black/[0.05]
-            text-white
-            backdrop-blur-sm
-            transition-all duration-300
-            hover:border-[#D8ED83]
-            hover:bg-[#D8ED83]
-            hover:text-[#24221F]
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-[#D8ED83]
-          "
+        <motion.div
+          whileHover={reducedMotion ? undefined : TALA_HOVER.subtle}
+          whileTap={reducedMotion ? undefined : TALA_TAP.button}
         >
-          <ShoppingBag
-            size={20}
-            strokeWidth={1.35}
-          />
-
-          <AnimatePresence>
-            {cartCount > 0 && (
-              <motion.span
-                key={cartCount}
-                initial={{
-                  opacity: 0,
-                  scale: 0.65,
-                  y: -4,
-                }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.65,
-                  y: -4,
-                }}
-                transition={{
-                  duration: 0.2,
-                  ease: EASE,
-                }}
-                className="
-                  absolute -right-2 -top-2
-                  flex h-5 min-w-5
-                  items-center justify-center
-                  rounded-full
-                  bg-[#D8ED83]
-                  px-1
-                  text-[10px]
-                  font-semibold
-                  text-[#24221F]
-                "
-              >
-                {cartCount > 99 ? "99+" : cartCount}
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </Link>
-      </header>
-
-      {/* =================================================
-          EDITORIAL CONTENT
-         ================================================= */}
-
-      <div
-        className="
-          relative z-10
-          flex h-full
-          min-h-[650px]
-          flex-col
-          justify-end
-          px-6
-          pb-24
-          pt-32
-          sm:min-h-[700px]
-          sm:px-10
-          sm:pb-28
-          md:px-16
-          lg:px-24
-        "
-      >
-        {/* Campaign eyebrow */}
-
-        <AnimatePresence
-          mode="wait"
-          initial={false}
-        >
-          <motion.div
-            key={`${activeKey}-eyebrow`}
-            variants={eyebrowVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={textTransition}
+          <Link
+            href="/cart"
+            aria-label={`Shopping bag, ${cartCount} items`}
             className="
-              mb-6
-              flex items-center gap-3
+              relative
+              flex h-11 w-11
+              items-center justify-center
+              border border-white/45
+              bg-black/[0.05]
+              text-white
+              backdrop-blur-sm
+              transition-colors duration-300
+              hover:border-[#D8ED83]
+              hover:bg-[#D8ED83]
+              hover:text-[#24221F]
+              focus-visible:outline-none
+              focus-visible:ring-2
+              focus-visible:ring-[#D8ED83]
             "
           >
-            <span className="h-px w-9 bg-[#D8ED83]" />
+            <ShoppingBag
+              size={20}
+              strokeWidth={1.35}
+            />
 
-            <p
-              className="
-                text-[9px]
-                font-medium
-                tracking-[0.3em]
-                text-white/90
-                sm:text-[10px]
-              "
-            >
-              {content.subtitle}
-            </p>
-          </motion.div>
-        </AnimatePresence>
+            <AnimatePresence>
+              {cartCount > 0 && (
+                <motion.span
+                  key={cartCount}
+                  variants={TALA_VARIANTS.cartBadge}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={motionTransition}
+                  className="
+                    absolute -right-2 -top-2
+                    flex h-5 min-w-5
+                    items-center justify-center
+                    rounded-full
+                    bg-[#D8ED83]
+                    px-1
+                    text-[10px]
+                    font-semibold
+                    text-[#24221F]
+                  "
+                >
+                  {cartCount > 99 ? "99+" : cartCount}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Link>
+        </motion.div>
+      </header>
 
-        {/* Main title and description */}
+      {/* ========================================================
+          EDITORIAL CONTENT
+         ======================================================== */}
 
+      <div className="
+        relative z-10
+        flex h-full
+        min-h-[650px]
+        flex-col
+        justify-end
+        px-6
+        pb-24
+        pt-32
+        sm:min-h-[700px]
+        sm:px-10
+        sm:pb-28
+        md:px-16
+        lg:px-24
+      ">
         <AnimatePresence
           mode="wait"
           initial={false}
         >
           <motion.div
             key={`${activeKey}-content`}
-            variants={contentVariants}
+            variants={TALA_VARIANTS.heroContent}
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={textTransition}
+            transition={motionTransition}
             className="max-w-[1050px]"
           >
-            <h1
+            {/* Campaign eyebrow */}
+
+            <motion.div
+              variants={TALA_VARIANTS.heroEyebrow}
+              className="
+                mb-6
+                flex items-center gap-3
+              "
+            >
+              <span className="
+                h-px w-9
+                bg-[#D8ED83]
+              " />
+
+              <p className="
+                text-[9px]
+                font-medium
+                tracking-[0.3em]
+                text-white/90
+                sm:text-[10px]
+              ">
+                {content.subtitle}
+              </p>
+            </motion.div>
+
+            {/* Main campaign title */}
+
+            <motion.h1
+              variants={TALA_VARIANTS.heroTitle}
               className="
                 max-w-[1000px]
                 font-serif
@@ -1070,20 +981,21 @@ export default function HeroSlider({
               "
             >
               {content.title}
-            </h1>
+            </motion.h1>
 
-            <div
-              className="
-                mt-8
-                flex max-w-3xl
-                flex-col gap-7
-                sm:mt-10
-                sm:flex-row
-                sm:items-end
-                sm:justify-between
-              "
-            >
-              <p
+            {/* Description and CTA */}
+
+            <div className="
+              mt-8
+              flex max-w-3xl
+              flex-col gap-7
+              sm:mt-10
+              sm:flex-row
+              sm:items-end
+              sm:justify-between
+            ">
+              <motion.p
+                variants={TALA_VARIANTS.editorialDescription}
                 className="
                   max-w-[340px]
                   text-xs
@@ -1093,81 +1005,103 @@ export default function HeroSlider({
                 "
               >
                 {content.description}
-              </p>
+              </motion.p>
 
-              {isExternalLink(content.link) ? (
-                <a
-                  href={content.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="
-                    group/cta
-                    inline-flex min-h-12
-                    w-fit items-center gap-8
-                    border border-white/75
-                    px-6
-                    text-[9px]
-                    font-medium
-                    tracking-[0.2em]
-                    text-white
-                    transition-all duration-300
-                    hover:border-[#D8ED83]
-                    hover:bg-[#D8ED83]
-                    hover:text-[#24221F]
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#D8ED83]
-                  "
-                >
-                  {ctaContent}
-                </a>
-              ) : (
-                <Link
-                  href={content.link}
-                  className="
-                    group/cta
-                    inline-flex min-h-12
-                    w-fit items-center gap-8
-                    border border-white/75
-                    px-6
-                    text-[9px]
-                    font-medium
-                    tracking-[0.2em]
-                    text-white
-                    transition-all duration-300
-                    hover:border-[#D8ED83]
-                    hover:bg-[#D8ED83]
-                    hover:text-[#24221F]
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#D8ED83]
-                  "
-                >
-                  {ctaContent}
-                </Link>
-              )}
+              <motion.div
+                variants={TALA_VARIANTS.heroCTA}
+                whileHover={
+                  reducedMotion
+                    ? undefined
+                    : TALA_HOVER.subtle
+                }
+                whileTap={
+                  reducedMotion
+                    ? undefined
+                    : TALA_TAP.button
+                }
+              >
+                {isExternalLink(content.link) ? (
+                  <a
+                    href={content.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="
+                      group/cta
+                      inline-flex min-h-12
+                      w-fit items-center gap-8
+                      border border-white/75
+                      px-6
+                      text-[9px]
+                      font-medium
+                      tracking-[0.2em]
+                      text-white
+                      transition-all duration-300
+                      hover:border-[#D8ED83]
+                      hover:bg-[#D8ED83]
+                      hover:text-[#24221F]
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#D8ED83]
+                    "
+                  >
+                    {ctaContent}
+                  </a>
+                ) : (
+                  <Link
+                    href={content.link}
+                    className="
+                      group/cta
+                      inline-flex min-h-12
+                      w-fit items-center gap-8
+                      border border-white/75
+                      px-6
+                      text-[9px]
+                      font-medium
+                      tracking-[0.2em]
+                      text-white
+                      transition-all duration-300
+                      hover:border-[#D8ED83]
+                      hover:bg-[#D8ED83]
+                      hover:text-[#24221F]
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#D8ED83]
+                    "
+                  >
+                    {ctaContent}
+                  </Link>
+                )}
+              </motion.div>
             </div>
           </motion.div>
         </AnimatePresence>
 
-        {/* =================================================
+        {/* ======================================================
             SLIDER ARROWS
-           ================================================= */}
+           ====================================================== */}
 
         {hasMultipleSlides && (
-          <div
-            className="
-              absolute right-5 top-1/2 z-20
-              flex -translate-y-1/2
-              flex-col gap-2
-              sm:right-10
-              md:right-16
-            "
-          >
-            <button
+          <div className="
+            absolute right-5 top-1/2 z-20
+            flex -translate-y-1/2
+            flex-col gap-2
+            sm:right-10
+            md:right-16
+          ">
+            <motion.button
               type="button"
               onClick={goToPrevious}
               aria-label="Previous campaign"
+              whileHover={
+                reducedMotion
+                  ? undefined
+                  : TALA_HOVER.subtle
+              }
+              whileTap={
+                reducedMotion
+                  ? undefined
+                  : TALA_TAP.button
+              }
               className="
                 flex h-10 w-10
                 items-center justify-center
@@ -1175,7 +1109,7 @@ export default function HeroSlider({
                 bg-black/10
                 text-white
                 backdrop-blur-sm
-                transition-all duration-300
+                transition-colors duration-300
                 hover:border-[#D8ED83]
                 hover:bg-[#D8ED83]
                 hover:text-[#24221F]
@@ -1189,12 +1123,22 @@ export default function HeroSlider({
                 size={21}
                 strokeWidth={1.3}
               />
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               onClick={goToNext}
               aria-label="Next campaign"
+              whileHover={
+                reducedMotion
+                  ? undefined
+                  : TALA_HOVER.subtle
+              }
+              whileTap={
+                reducedMotion
+                  ? undefined
+                  : TALA_TAP.button
+              }
               className="
                 flex h-10 w-10
                 items-center justify-center
@@ -1202,7 +1146,7 @@ export default function HeroSlider({
                 bg-black/10
                 text-white
                 backdrop-blur-sm
-                transition-all duration-300
+                transition-colors duration-300
                 hover:border-[#D8ED83]
                 hover:bg-[#D8ED83]
                 hover:text-[#24221F]
@@ -1216,27 +1160,30 @@ export default function HeroSlider({
                 size={21}
                 strokeWidth={1.3}
               />
-            </button>
+            </motion.button>
           </div>
         )}
 
-        {/* =================================================
+        {/* ======================================================
             BOTTOM BAR
-           ================================================= */}
+           ====================================================== */}
 
-        <div
-          className="
-            absolute bottom-8
-            left-6 right-6
-            flex items-center justify-between
-            sm:left-10 sm:right-10
-            md:left-16 md:right-16
-          "
-        >
+        <div className="
+          absolute bottom-8
+          left-6 right-6
+          flex items-center justify-between
+          sm:left-10 sm:right-10
+          md:left-16 md:right-16
+        ">
           {/* Scroll indicator */}
 
-          <a
+          <motion.a
             href="#intro"
+            whileHover={
+              reducedMotion
+                ? undefined
+                : { y: 2 }
+            }
             className="
               group/scroll
               flex items-center gap-3
@@ -1254,29 +1201,27 @@ export default function HeroSlider({
               "
             />
 
-            <span
-              className="
-                text-[8px]
-                tracking-[0.22em]
-              "
-            >
+            <span className="
+              text-[8px]
+              tracking-[0.22em]
+            ">
               SCROLL TO EXPLORE
             </span>
-          </a>
+          </motion.a>
 
           {/* Campaign progress */}
 
           {hasMultipleSlides && (
-            <div className="flex items-center gap-3">
-              <span
-                className="
-                  min-w-5
-                  text-right
-                  text-[10px]
-                  tabular-nums
-                  text-white
-                "
-              >
+            <div className="
+              flex items-center gap-3
+            ">
+              <span className="
+                min-w-5
+                text-right
+                text-[10px]
+                tabular-nums
+                text-white
+              ">
                 {String(safeIndex + 1).padStart(2, "0")}
               </span>
 
@@ -1307,25 +1252,24 @@ export default function HeroSlider({
                         focus-visible:ring-[#D8ED83]
                       "
                     >
-                      <span
-                        className={`
-                          relative block
-                          h-[2px]
-                          overflow-hidden
-                          transition-all duration-300
-                          ${
-                            isActive
-                              ? "w-8 bg-white/35"
-                              : "w-4 bg-white/45 group-hover/dot:bg-white"
-                          }
-                        `}
-                      >
+                      <span className={`
+                        relative block
+                        h-[2px]
+                        overflow-hidden
+                        transition-all duration-300
+                        ${
+                          isActive
+                            ? "w-8 bg-white/35"
+                            : "w-4 bg-white/45 group-hover/dot:bg-white"
+                        }
+                      `}>
                         {isActive && (
                           <motion.span
                             initial={{
                               scaleX: 0,
                             }}
                             animate={progressControls}
+                            transition={motionTransition}
                             style={{
                               transformOrigin: "left",
                             }}
@@ -1341,14 +1285,12 @@ export default function HeroSlider({
                 })}
               </div>
 
-              <span
-                className="
-                  min-w-5
-                  text-[10px]
-                  tabular-nums
-                  text-white/60
-                "
-              >
+              <span className="
+                min-w-5
+                text-[10px]
+                tabular-nums
+                text-white/60
+              ">
                 {String(slideCount).padStart(2, "0")}
               </span>
             </div>
@@ -1356,9 +1298,9 @@ export default function HeroSlider({
         </div>
       </div>
 
-      {/* =================================================
+      {/* ========================================================
           SCREEN READER STATUS
-         ================================================= */}
+         ======================================================== */}
 
       <span
         className="sr-only"
