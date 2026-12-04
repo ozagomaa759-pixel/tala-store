@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 
+import ResilientImage from "@/components/shared/ResilientImage";
+
 import {
   getCart,
   updateCartQuantity,
@@ -387,20 +389,16 @@ export default function CartPage() {
                               ? `/products/${item.productId}`
                               : "/collections"
                           }
-                          className="h-[142px] w-[108px] shrink-0 overflow-hidden"
+                          className="relative h-[142px] w-[108px] shrink-0 overflow-hidden"
                           style={{ backgroundColor: THEME.surface }}
                         >
-                          {item.image ? (
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="h-full w-full object-cover transition duration-700 hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[#292923]/60">
-                              <ShoppingBag size={25} strokeWidth={1} />
-                            </div>
-                          )}
+                          <ResilientImage
+                            src={item.image}
+                            alt={item.name}
+                            sizes="108px"
+                            fallbackLabel="TALA"
+                            className="h-full w-full object-cover transition duration-700 hover:scale-105"
+                          />
                         </Link>
 
                         <div className="flex min-w-0 flex-col justify-between py-1">
