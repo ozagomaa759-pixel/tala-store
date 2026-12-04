@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshTalaProductsCache } from "@/lib/tala-cache";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,10 +21,7 @@ type CategoryRow = {
 };
 
 function errorResponse(error: string, status = 400) {
-  return NextResponse.json(
-    { success: false, error },
-    { status }
-  );
+  return NextResponse.json({ success: false, error }, { status });
 }
 
 function makeSlug(value: string) {
@@ -37,18 +35,12 @@ function makeSlug(value: string) {
 }
 
 function isValidPrice(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    value >= 0
-  );
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
 function isValidStatus(value: unknown): value is ProductStatus {
-  return (
-    typeof value === "string" &&
-    ALLOWED_STATUSES.includes(value as ProductStatus)
-  );
+  return typeof value === "string" &&
+    ALLOWED_STATUSES.includes(value as ProductStatus);
 }
 
 function isValidBoolean(value: unknown): value is boolean {
@@ -56,9 +48,7 @@ function isValidBoolean(value: unknown): value is boolean {
 }
 
 function isValidImageUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !value.trim()) {
-    return false;
-  }
+  if (typeof value !== "string" || !value.trim()) return false;
 
   try {
     const url = new URL(value);
@@ -69,17 +59,12 @@ function isValidImageUrl(value: unknown): value is string {
 }
 
 function validateImages(value: unknown): string[] | null {
-  if (!Array.isArray(value) || value.length > 20) {
-    return null;
-  }
+  if (!Array.isArray(value) || value.length > 20) return null;
 
   const images: string[] = [];
 
   for (const image of value) {
-    if (!isValidImageUrl(image)) {
-      return null;
-    }
-
+    if (!isValidImageUrl(image)) return null;
     images.push(image);
   }
 
@@ -88,11 +73,7 @@ function validateImages(value: unknown): string[] | null {
 
 async function authorizeAdmin() {
   const auth = await requireAdmin();
-
-  if (!auth.authorized) {
-    return null;
-  }
-
+  if (!auth.authorized) return null;
   return createAdminClient();
 }
 
@@ -115,9 +96,7 @@ async function getProductCategory(
 function isAllowedProductCategory(
   category: CategoryRow | null
 ): category is CategoryRow {
-  if (!category || category.is_active !== true) {
-    return false;
-  }
+  if (!category || category.is_active !== true) return false;
 
   const slug = makeSlug(category.slug || category.name || "");
 
@@ -130,13 +109,9 @@ function isAllowedProductCategory(
 export async function GET(request: NextRequest) {
   try {
     const db = await authorizeAdmin();
-
-    if (!db) {
-      return errorResponse("Unauthorized", 401);
-    }
+    if (!db) return errorResponse("Unauthorized", 401);
 
     const { searchParams } = new URL(request.url);
-
     const search = searchParams.get("search");
     const categoryId = searchParams.get("category_id");
     const status = searchParams.get("status");
@@ -149,21 +124,17 @@ export async function GET(request: NextRequest) {
 
     if (search?.trim()) {
       const value = search.trim().replace(/[%]/g, "");
-
       query = query.or(
         `name.ilike.%${value}%,slug.ilike.%${value}%`
       );
     }
 
-    if (categoryId) {
-      query = query.eq("category_id", categoryId);
-    }
+    if (categoryId) query = query.eq("category_id", categoryId);
 
     if (status) {
       if (!isValidStatus(status)) {
         return errorResponse("Invalid product status");
       }
-
       query = query.eq("status", status);
     }
 
@@ -180,11 +151,8 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("GET products error:", error);
-
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Internal server error",
+      error instanceof Error ? error.message : "Internal server error",
       500
     );
   }
@@ -194,10 +162,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const db = await authorizeAdmin();
-
-    if (!db) {
-      return errorResponse("Unauthorized", 401);
-    }
+    if (!db) return errorResponse("Unauthorized", 401);
 
     const body = await request.json();
 
@@ -205,8 +170,7 @@ export async function POST(request: NextRequest) {
       return errorResponse("Invalid request body");
     }
 
-    const name =
-      typeof body.name === "string" ? body.name.trim() : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
 
     if (!name || name.length > 160) {
       return errorResponse(
@@ -225,9 +189,7 @@ export async function POST(request: NextRequest) {
         ? makeSlug(body.slug)
         : makeSlug(name);
 
-    if (!slug) {
-      return errorResponse("A valid product slug is required");
-    }
+    if (!slug) return errorResponse("A valid product slug is required");
 
     const compareAtPrice =
       body.compare_at_price === null ||
@@ -245,8 +207,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const status =
-      body.status === undefined ? "draft" : body.status;
+    const status = body.status === undefined ? "draft" : body.status;
 
     if (!isValidStatus(status)) {
       return errorResponse("Invalid product status");
@@ -280,9 +241,7 @@ export async function POST(request: NextRequest) {
     const images =
       body.images === undefined ? [] : validateImages(body.images);
 
-    if (images === null) {
-      return errorResponse("Invalid product images");
-    }
+    if (images === null) return errorResponse("Invalid product images");
 
     const mainImage =
       body.main_image === null ||
@@ -355,17 +314,16 @@ export async function POST(request: NextRequest) {
       return errorResponse(error.message, 500);
     }
 
+    refreshTalaProductsCache();
+
     return NextResponse.json(
       { success: true, product: data },
       { status: 201 }
     );
   } catch (error) {
     console.error("POST product error:", error);
-
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Internal server error",
+      error instanceof Error ? error.message : "Internal server error",
       500
     );
   }
@@ -375,10 +333,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const db = await authorizeAdmin();
-
-    if (!db) {
-      return errorResponse("Unauthorized", 401);
-    }
+    if (!db) return errorResponse("Unauthorized", 401);
 
     const body = await request.json();
 
@@ -402,7 +357,6 @@ export async function PATCH(request: NextRequest) {
       ) {
         return errorResponse("Invalid product name");
       }
-
       updates.name = body.name.trim();
     }
 
@@ -412,21 +366,15 @@ export async function PATCH(request: NextRequest) {
       }
 
       const slug = makeSlug(body.slug);
-
-      if (!slug) {
-        return errorResponse("Invalid product slug");
-      }
-
+      if (!slug) return errorResponse("Invalid product slug");
       updates.slug = slug;
     }
 
     if (body.price !== undefined) {
       const price = Number(body.price);
-
       if (!isValidPrice(price) || price <= 0) {
         return errorResponse("Invalid product price");
       }
-
       updates.price = price;
     }
 
@@ -438,11 +386,9 @@ export async function PATCH(request: NextRequest) {
         updates.compare_at_price = null;
       } else {
         const compareAtPrice = Number(body.compare_at_price);
-
         if (!isValidPrice(compareAtPrice)) {
           return errorResponse("Invalid compare-at price");
         }
-
         updates.compare_at_price = compareAtPrice;
       }
     }
@@ -502,11 +448,7 @@ export async function PATCH(request: NextRequest) {
 
     if (body.images !== undefined) {
       const images = validateImages(body.images);
-
-      if (images === null) {
-        return errorResponse("Invalid product images");
-      }
-
+      if (images === null) return errorResponse("Invalid product images");
       updates.images = images;
     }
 
@@ -514,17 +456,14 @@ export async function PATCH(request: NextRequest) {
       if (!isValidStatus(body.status)) {
         return errorResponse("Invalid product status");
       }
-
       updates.status = body.status;
     }
 
     if (body.sort_order !== undefined) {
       const sortOrder = Number(body.sort_order);
-
       if (!Number.isInteger(sortOrder) || sortOrder < 0) {
         return errorResponse("Invalid sort order");
       }
-
       updates.sort_order = sortOrder;
     }
 
@@ -539,7 +478,6 @@ export async function PATCH(request: NextRequest) {
         if (!isValidBoolean(body[field])) {
           return errorResponse(`Invalid ${field} value`);
         }
-
         updates[field] = body[field];
       }
     }
@@ -560,9 +498,9 @@ export async function PATCH(request: NextRequest) {
       return errorResponse(error.message, 500);
     }
 
-    if (!data) {
-      return errorResponse("Product not found", 404);
-    }
+    if (!data) return errorResponse("Product not found", 404);
+
+    refreshTalaProductsCache();
 
     return NextResponse.json({
       success: true,
@@ -570,11 +508,8 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     console.error("PATCH product error:", error);
-
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Internal server error",
+      error instanceof Error ? error.message : "Internal server error",
       500
     );
   }
@@ -584,17 +519,12 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const db = await authorizeAdmin();
-
-    if (!db) {
-      return errorResponse("Unauthorized", 401);
-    }
+    if (!db) return errorResponse("Unauthorized", 401);
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 
-    if (!id?.trim()) {
-      return errorResponse("Product ID is required");
-    }
+    if (!id?.trim()) return errorResponse("Product ID is required");
 
     const { data, error } = await db
       .from("products")
@@ -608,9 +538,9 @@ export async function DELETE(request: NextRequest) {
       return errorResponse(error.message, 500);
     }
 
-    if (!data) {
-      return errorResponse("Product not found", 404);
-    }
+    if (!data) return errorResponse("Product not found", 404);
+
+    refreshTalaProductsCache();
 
     return NextResponse.json({
       success: true,
@@ -618,11 +548,8 @@ export async function DELETE(request: NextRequest) {
     });
   } catch (error) {
     console.error("DELETE product error:", error);
-
     return errorResponse(
-      error instanceof Error
-        ? error.message
-        : "Internal server error",
+      error instanceof Error ? error.message : "Internal server error",
       500
     );
   }
