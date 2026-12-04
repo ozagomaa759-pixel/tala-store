@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -75,7 +74,13 @@ function getProductColorTheme(
   let hex = (colorCode ?? "").trim();
 
   if (/^#[0-9a-f]{3}$/i.test(hex)) {
-    hex = "#" + hex.slice(1).split("").map((v) => v + v).join("");
+    hex =
+      "#" +
+      hex
+        .slice(1)
+        .split("")
+        .map((value) => value + value)
+        .join("");
   }
 
   let hue = -1;
@@ -86,6 +91,7 @@ function getProductColorTheme(
     const r = parseInt(hex.slice(1, 3), 16) / 255;
     const g = parseInt(hex.slice(3, 5), 16) / 255;
     const b = parseInt(hex.slice(5, 7), 16) / 255;
+
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
     const d = max - min;
@@ -95,9 +101,13 @@ function getProductColorTheme(
     if (d > 0) {
       saturation = d / (1 - Math.abs(2 * lightness - 1));
 
-      if (max === r) hue = 60 * (((g - b) / d) % 6);
-      else if (max === g) hue = 60 * ((b - r) / d + 2);
-      else hue = 60 * ((r - g) / d + 4);
+      if (max === r) {
+        hue = 60 * (((g - b) / d) % 6);
+      } else if (max === g) {
+        hue = 60 * ((b - r) / d + 2);
+      } else {
+        hue = 60 * ((r - g) / d + 4);
+      }
 
       if (hue < 0) hue += 360;
     }
@@ -105,7 +115,8 @@ function getProductColorTheme(
 
   const red =
     /red|burgundy|wine|maroon|crimson|نبيتي|احمر|أحمر|خمري/.test(name) ||
-    ((hue >= 345 || hue <= 18) && saturation > 0.28);
+    ((hue >= 345 || (hue >= 0 && hue <= 18)) &&
+      saturation > 0.28);
 
   const orange =
     /orange|rust|terracotta|برتقالي|طوبي/.test(name) ||
@@ -137,7 +148,7 @@ function getProductColorTheme(
 
   const black =
     /black|charcoal|اسود|أسود/.test(name) ||
-    (saturation < 0.18 && lightness > 0 && lightness < 0.2);
+    (saturation < 0.18 && lightness <= 0.2);
 
   const white =
     /white|ivory|cream|off.?white|أبيض|ابيض|كريمي/.test(name) ||
@@ -145,84 +156,186 @@ function getProductColorTheme(
 
   const brown =
     /brown|chocolate|camel|tan|بني|جملي/.test(name) ||
-    (hue >= 15 && hue < 48 && saturation > 0.2 && lightness < 0.58);
+    (hue >= 15 &&
+      hue < 48 &&
+      saturation > 0.2 &&
+      lightness < 0.58);
 
-  if (red) return {
-    page: "#B69A94", surface: "#A98780", surfaceDark: "#89665F",
-    ink: "#2C201E", muted: "#624A45", lime: "#F0C2B5",
-    border: "rgba(44,32,30,.24)", cream: "#F1DED7",
-    status: "#75433C", onDark: "#F7E8E1", mutedStrong: "#59413C",
-  };
+  if (red) {
+    return {
+      page: "#B69A94",
+      surface: "#A98780",
+      surfaceDark: "#89665F",
+      ink: "#2C201E",
+      muted: "#624A45",
+      lime: "#F0C2B5",
+      border: "rgba(44,32,30,.24)",
+      cream: "#F1DED7",
+      status: "#75433C",
+      onDark: "#F7E8E1",
+      mutedStrong: "#59413C",
+    };
+  }
 
-  if (orange) return {
-    page: "#BBA28F", surface: "#A98A72", surfaceDark: "#896B55",
-    ink: "#30251D", muted: "#66503F", lime: "#F2D1B1",
-    border: "rgba(48,37,29,.24)", cream: "#F3E4D4",
-    status: "#795137", onDark: "#F8EDE2", mutedStrong: "#574332",
-  };
+  if (orange) {
+    return {
+      page: "#BBA28F",
+      surface: "#A98A72",
+      surfaceDark: "#896B55",
+      ink: "#30251D",
+      muted: "#66503F",
+      lime: "#F2D1B1",
+      border: "rgba(48,37,29,.24)",
+      cream: "#F3E4D4",
+      status: "#795137",
+      onDark: "#F8EDE2",
+      mutedStrong: "#574332",
+    };
+  }
 
-  if (yellow) return {
-    page: "#B9B091", surface: "#A69B75", surfaceDark: "#877B58",
-    ink: "#302D20", muted: "#625B3F", lime: "#F0E4B5",
-    border: "rgba(48,45,32,.24)", cream: "#F1ECD9",
-    status: "#655B32", onDark: "#F8F3E3", mutedStrong: "#514B36",
-  };
+  if (yellow) {
+    return {
+      page: "#B9B091",
+      surface: "#A69B75",
+      surfaceDark: "#877B58",
+      ink: "#302D20",
+      muted: "#625B3F",
+      lime: "#F0E4B5",
+      border: "rgba(48,45,32,.24)",
+      cream: "#F1ECD9",
+      status: "#655B32",
+      onDark: "#F8F3E3",
+      mutedStrong: "#514B36",
+    };
+  }
 
-  if (green) return {
-    page: "#AAB6A0", surface: "#94A28A", surfaceDark: "#78866F",
-    ink: "#22291F", muted: "#4F5C49", lime: "#DCEBBE",
-    border: "rgba(34,41,31,.24)", cream: "#E7EBDD",
-    status: "#43583D", onDark: "#F0F3E9", mutedStrong: "#414B3B",
-  };
+  if (green) {
+    return {
+      page: "#AAB6A0",
+      surface: "#94A28A",
+      surfaceDark: "#78866F",
+      ink: "#22291F",
+      muted: "#4F5C49",
+      lime: "#DCEBBE",
+      border: "rgba(34,41,31,.24)",
+      cream: "#E7EBDD",
+      status: "#43583D",
+      onDark: "#F0F3E9",
+      mutedStrong: "#414B3B",
+    };
+  }
 
-  if (cyan) return {
-    page: "#A5B9B4", surface: "#8FA8A1", surfaceDark: "#6F8C84",
-    ink: "#202C29", muted: "#4C625C", lime: "#D5EAE2",
-    border: "rgba(32,44,41,.24)", cream: "#E5EFEB",
-    status: "#3F665D", onDark: "#F0F6F3", mutedStrong: "#3F554F",
-  };
+  if (cyan) {
+    return {
+      page: "#A5B9B4",
+      surface: "#8FA8A1",
+      surfaceDark: "#6F8C84",
+      ink: "#202C29",
+      muted: "#4C625C",
+      lime: "#D5EAE2",
+      border: "rgba(32,44,41,.24)",
+      cream: "#E5EFEB",
+      status: "#3F665D",
+      onDark: "#F0F6F3",
+      mutedStrong: "#3F554F",
+    };
+  }
 
-  if (blue) return {
-    page: "#A7B4C0", surface: "#91A2B1", surfaceDark: "#718493",
-    ink: "#202A33", muted: "#4C5C69", lime: "#D8E8F3",
-    border: "rgba(32,42,51,.24)", cream: "#E7EEF3",
-    status: "#3D596B", onDark: "#F0F5F8", mutedStrong: "#3F4E5A",
-  };
+  if (blue) {
+    return {
+      page: "#A7B4C0",
+      surface: "#91A2B1",
+      surfaceDark: "#718493",
+      ink: "#202A33",
+      muted: "#4C5C69",
+      lime: "#D8E8F3",
+      border: "rgba(32,42,51,.24)",
+      cream: "#E7EEF3",
+      status: "#3D596B",
+      onDark: "#F0F5F8",
+      mutedStrong: "#3F4E5A",
+    };
+  }
 
-  if (purple) return {
-    page: "#B0A5B8", surface: "#998BA4", surfaceDark: "#796B85",
-    ink: "#29232F", muted: "#5B5064", lime: "#E6D9F0",
-    border: "rgba(41,35,47,.24)", cream: "#EEE8F2",
-    status: "#655071", onDark: "#F5F0F8", mutedStrong: "#4E4556",
-  };
+  if (purple) {
+    return {
+      page: "#B0A5B8",
+      surface: "#998BA4",
+      surfaceDark: "#796B85",
+      ink: "#29232F",
+      muted: "#5B5064",
+      lime: "#E6D9F0",
+      border: "rgba(41,35,47,.24)",
+      cream: "#EEE8F2",
+      status: "#655071",
+      onDark: "#F5F0F8",
+      mutedStrong: "#4E4556",
+    };
+  }
 
-  if (pink) return {
-    page: "#BCA2A8", surface: "#AA8993", surfaceDark: "#896A75",
-    ink: "#302329", muted: "#664D56", lime: "#F1D6DE",
-    border: "rgba(48,35,41,.24)", cream: "#F4E7EA",
-    status: "#794B5A", onDark: "#FAF0F3", mutedStrong: "#57424A",
-  };
+  if (pink) {
+    return {
+      page: "#BCA2A8",
+      surface: "#AA8993",
+      surfaceDark: "#896A75",
+      ink: "#302329",
+      muted: "#664D56",
+      lime: "#F1D6DE",
+      border: "rgba(48,35,41,.24)",
+      cream: "#F4E7EA",
+      status: "#794B5A",
+      onDark: "#FAF0F3",
+      mutedStrong: "#57424A",
+    };
+  }
 
-  if (black) return {
-    page: "#77736D", surface: "#625E59", surfaceDark: "#494641",
-    ink: "#1D1C19", muted: "#393732", lime: "#E7DDBF",
-    border: "rgba(29,28,25,.28)", cream: "#E7DFD0",
-    status: "#D5D9B5", onDark: "#F5F0E5", mutedStrong: "#39352F",
-  };
+  if (black) {
+    return {
+      page: "#77736D",
+      surface: "#625E59",
+      surfaceDark: "#494641",
+      ink: "#1D1C19",
+      muted: "#393732",
+      lime: "#E7DDBF",
+      border: "rgba(29,28,25,.28)",
+      cream: "#E7DFD0",
+      status: "#D5D9B5",
+      onDark: "#F5F0E5",
+      mutedStrong: "#39352F",
+    };
+  }
 
-  if (white) return {
-    page: "#D1C9BB", surface: "#BDB3A4", surfaceDark: "#A69B8B",
-    ink: "#292923", muted: "#625B50", lime: "#E8E0C8",
-    border: "rgba(41,39,35,.2)", cream: "#F2EEE5",
-    status: "#59633D", onDark: "#F8F5EE", mutedStrong: "#514A40",
-  };
+  if (white) {
+    return {
+      page: "#D1C9BB",
+      surface: "#BDB3A4",
+      surfaceDark: "#A69B8B",
+      ink: "#292923",
+      muted: "#625B50",
+      lime: "#E8E0C8",
+      border: "rgba(41,39,35,.2)",
+      cream: "#F2EEE5",
+      status: "#59633D",
+      onDark: "#F8F5EE",
+      mutedStrong: "#514A40",
+    };
+  }
 
-  if (brown) return {
-    page: "#B5A18D", surface: "#A28A73", surfaceDark: "#806B58",
-    ink: "#2B241D", muted: "#625143", lime: "#E8D1A8",
-    border: "rgba(43,36,29,.24)", cream: "#F0E3D0",
-    status: "#5D573A", onDark: "#F5EBDD", mutedStrong: "#514333",
-  };
+  if (brown) {
+    return {
+      page: "#B5A18D",
+      surface: "#A28A73",
+      surfaceDark: "#806B58",
+      ink: "#2B241D",
+      muted: "#625143",
+      lime: "#E8D1A8",
+      border: "rgba(43,36,29,.24)",
+      cream: "#F0E3D0",
+      status: "#5D573A",
+      onDark: "#F5EBDD",
+      mutedStrong: "#514333",
+    };
+  }
 
   return BASE_THEME;
 }
@@ -597,21 +710,23 @@ export default function ProductDetails({
   return (
     <main
       className="min-h-screen bg-[var(--tala-page)] text-[var(--tala-ink)] transition-colors duration-500"
-      style={{
-        backgroundColor: activeTheme.page,
-        color: activeTheme.ink,
-        "--tala-page": activeTheme.page,
-        "--tala-surface": activeTheme.surface,
-        "--tala-surface-dark": activeTheme.surfaceDark,
-        "--tala-ink": activeTheme.ink,
-        "--tala-muted": activeTheme.muted,
-        "--tala-accent": activeTheme.lime,
-        "--tala-cream": activeTheme.cream,
-        "--tala-status": activeTheme.status,
-        "--tala-on-dark": activeTheme.onDark,
-        "--tala-muted-strong": activeTheme.mutedStrong,
-        "--tala-border": activeTheme.border,
-      } as React.CSSProperties}
+      style={
+        {
+          backgroundColor: activeTheme.page,
+          color: activeTheme.ink,
+          "--tala-page": activeTheme.page,
+          "--tala-surface": activeTheme.surface,
+          "--tala-surface-dark": activeTheme.surfaceDark,
+          "--tala-ink": activeTheme.ink,
+          "--tala-muted": activeTheme.muted,
+          "--tala-accent": activeTheme.lime,
+          "--tala-cream": activeTheme.cream,
+          "--tala-status": activeTheme.status,
+          "--tala-on-dark": activeTheme.onDark,
+          "--tala-muted-strong": activeTheme.mutedStrong,
+          "--tala-border": activeTheme.border,
+        } as React.CSSProperties
+      }
     >
       {/* Announcement */}
       <div className="bg-[#292923] px-4 py-2.5 text-center text-[9px] font-semibold tracking-[0.25em] text-[var(--tala-accent)]">
@@ -1203,178 +1318,6 @@ export default function ProductDetails({
                   className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
                   style={{
                     borderColor: isActive
-                      ? THEME.lime
-                      : "rgba(255,255,255,0.12)",
-                    opacity: isActive ? 1 : 0.45,
-                  }}
-                >
-                  <img
-                    src={image}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="pb-4 text-center text-[8px] uppercase tracking-[0.2em] text-white/35">
-            Swipe to explore · Press ESC to close
-          </p>
-        </div>
-      )}
-
-      {/* Footer */}
-      <footer className="border-t border-[var(--tala-border)] bg-[var(--tala-surface)] px-5 py-10 text-center">
-        <Link
-          href="/"
-          className="font-serif text-2xl tracking-[0.38em] text-[var(--tala-ink)]"
-        >
-          TALA
-        </Link>
-
-        <p className="mt-3 text-[9px] font-semibold tracking-[0.28em] text-[var(--tala-muted)]">
-          TALA LUXURY FASHION
-        </p>
-
-        <div className="mx-auto mt-7 h-px max-w-5xl bg-[#292923]/20" />
-
-        <Link
-          href="/collections"
-          className="mt-6 inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
-        >
-          Discover more pieces
-          <ArrowRight size={13} />
-        </Link>
-      </footer>
-    </main>
-  );
-}
-
-            {/* Details */}
-            <div className="mt-9 border-t border-[var(--tala-border)]">
-              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
-                  TALA Quality
-                </span>
-                <span className="font-serif text-sm text-[var(--tala-status)]">
-                  Thoughtfully selected
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
-                  Payment
-                </span>
-                <span className="text-[10px] text-[var(--tala-muted-strong)]">
-                  Cash on Delivery
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
-                  Need assistance?
-                </span>
-                <Link
-                  href="/contact"
-                  className="flex items-center gap-2 text-[10px] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
-                >
-                  Contact TALA
-                  <ArrowRight size={13} />
-                </Link>
-              </div>
-            </div>
-
-            <Link
-              href="/collections"
-              className="mt-7 inline-flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--tala-muted)] transition hover:text-[var(--tala-ink)]"
-            >
-              <ArrowLeft size={14} />
-              Continue exploring
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Full screen gallery */}
-      {isGalleryOpen && galleryImages.length > 0 && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-[#171714]/[0.98] text-white"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Product image gallery"
-        >
-          <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-5 sm:px-8">
-            <div>
-              <p className="text-[9px] uppercase tracking-[0.25em] text-[#D8ED83]">
-                TALA — PRODUCT GALLERY
-              </p>
-              <p className="mt-1 max-w-[200px] truncate text-xs tracking-wide text-white/90">
-                {product.name}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/60">
-                {currentImageIndex + 1} / {galleryImages.length}
-              </span>
-              <button
-                type="button"
-                onClick={closeGallery}
-                aria-label="Close gallery"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition hover:bg-white/10"
-              >
-                <X size={19} strokeWidth={1.4} />
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-5 sm:px-16"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <button
-              type="button"
-              onClick={showPreviousImage}
-              aria-label="Previous image"
-              className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:left-7 sm:h-14 sm:w-14"
-            >
-              <ArrowLeft size={20} strokeWidth={1.3} />
-            </button>
-
-            <img
-              key={`lightbox-${currentImage}`}
-              src={currentImage}
-              alt={`${product.name} image ${currentImageIndex + 1}`}
-              className="max-h-full max-w-full select-none object-contain"
-              draggable={false}
-            />
-
-            <button
-              type="button"
-              onClick={showNextImage}
-              aria-label="Next image"
-              className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:right-7 sm:h-14 sm:w-14"
-            >
-              <ArrowRight size={20} strokeWidth={1.3} />
-            </button>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-4">
-            {galleryImages.map((image, index) => {
-              const isActive = currentImage === image;
-
-              return (
-                <button
-                  key={`${image}-${index}`}
-                  type="button"
-                  onClick={() => setSelectedImage(image)}
-                  aria-label={`Open image ${index + 1}`}
-                  aria-pressed={isActive}
-                  className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
-                  style={{
-                    borderColor: isActive
                       ? activeTheme.lime
                       : "rgba(255,255,255,0.12)",
                     opacity: isActive ? 1 : 0.45,
@@ -1409,7 +1352,7 @@ export default function ProductDetails({
           TALA LUXURY FASHION
         </p>
 
-        <div className="mx-auto mt-7 h-px max-w-5xl bg-[var(--tala-border)]" />
+        <div className="mx-auto mt-7 h-px max-w-5xl bg-[#292923]/20" />
 
         <Link
           href="/collections"
