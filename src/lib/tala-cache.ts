@@ -3,11 +3,8 @@ import { revalidateTag } from "next/cache";
 
 /**
  * TALA SMART CACHE
- * Central cache invalidation system for the storefront.
- *
- * Next.js 15 compatible.
- * This file invalidates tagged cache entries.
- * Actual caching must be configured where data is fetched.
+ * Central cache invalidation for the public storefront.
+ * Compatible with the project's Next.js 15 setup.
  */
 
 export const TALA_CACHE_TAGS = {
@@ -37,34 +34,24 @@ type CacheUpdateOptions = {
 
 const ALL_TAGS = Object.values(TALA_CACHE_TAGS);
 
-function invalidateTag(tag: TalaCacheTag) {
-  try {
-    revalidateTag(tag, "max");
-  } catch (error) {
-    console.error(`[TALA CACHE] Failed to invalidate ${tag}:`, error);
-    throw error;
-  }
+function invalidateTag(tag: TalaCacheTag): void {
+  revalidateTag(tag);
 }
 
-/**
- * Invalidate selected cache groups.
- */
 export function refreshTalaCache(
   options: CacheUpdateOptions = {}
-) {
-  const selected = Object.entries(options)
-    .filter(([, enabled]) => enabled === true)
-    .map(([key]) => key as keyof typeof TALA_CACHE_TAGS);
+): void {
+  for (const [key, enabled] of Object.entries(options)) {
+    if (!enabled) continue;
 
-  for (const key of selected) {
-    invalidateTag(TALA_CACHE_TAGS[key]);
+    const tag =
+      TALA_CACHE_TAGS[key as keyof typeof TALA_CACHE_TAGS];
+
+    if (tag) invalidateTag(tag);
   }
 }
 
-/**
- * Product changes: create, edit, publish, archive or delete.
- */
-export function refreshTalaProductsCache() {
+export function refreshTalaProductsCache(): void {
   refreshTalaCache({
     products: true,
     productDetails: true,
@@ -74,10 +61,7 @@ export function refreshTalaProductsCache() {
   });
 }
 
-/**
- * Product variant or stock changes.
- */
-export function refreshTalaInventoryCache() {
+export function refreshTalaInventoryCache(): void {
   refreshTalaCache({
     inventory: true,
     products: true,
@@ -87,10 +71,7 @@ export function refreshTalaInventoryCache() {
   });
 }
 
-/**
- * Category changes and collection presentation.
- */
-export function refreshTalaCategoriesCache() {
+export function refreshTalaCategoriesCache(): void {
   refreshTalaCache({
     categories: true,
     collections: true,
@@ -99,10 +80,7 @@ export function refreshTalaCategoriesCache() {
   });
 }
 
-/**
- * Hero slide changes.
- */
-export function refreshTalaHeroCache() {
+export function refreshTalaHeroCache(): void {
   refreshTalaCache({
     hero: true,
     homepage: true,
@@ -110,20 +88,7 @@ export function refreshTalaHeroCache() {
   });
 }
 
-/**
- * Refresh all public storefront cache groups.
- */
-export function refreshAllTalaCache() {
-  for (const tag of ALL_TAGS) {
-    invalidateTag(tag);
-  }
-}
-
-/**
- * Use after a product image or collection image is replaced.
- * Image URLs should preferably be versioned or changed on upload.
- */
-export function refreshTalaMediaCache() {
+export function refreshTalaMediaCache(): void {
   refreshTalaCache({
     products: true,
     productDetails: true,
@@ -133,4 +98,10 @@ export function refreshTalaMediaCache() {
     homepage: true,
     storefront: true,
   });
+}
+
+export function refreshAllTalaCache(): void {
+  for (const tag of ALL_TAGS) {
+    invalidateTag(tag);
+  }
 }
