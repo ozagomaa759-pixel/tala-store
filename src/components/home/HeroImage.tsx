@@ -1,12 +1,10 @@
 
 "use client";
 
-import {
-  getImageProps,
-} from "next/image";
-
+import { getImageProps } from "next/image";
 import {
   useCallback,
+  useEffect,
   useState,
 } from "react";
 
@@ -15,14 +13,9 @@ import { cn } from "@/lib/utils";
 /* ============================================================
    TALA — HERO IMAGE ENGINE
    Responsive image delivery
-   Mobile and desktop art direction
-   Race-safe image state
-   Automatic mobile-to-desktop fallback
-   Graceful failure recovery
-   ============================================================ */
-
-/* ============================================================
-   01. TYPES
+   Automatic recovery
+   Mobile and desktop fallback
+   Loading timeout protection
    ============================================================ */
 
 type HeroImageProps = {
@@ -45,43 +38,60 @@ type HeroFallbackProps = {
   priority: boolean;
 };
 
-/* ============================================================
-   02. IMAGE CONFIGURATION
-   ============================================================ */
-
-const HERO_IMAGE_SIZES = "100vw";
-
-const HERO_IMAGE_QUALITY = 82;
-
-const HERO_IMAGE_WIDTH = 1920;
-
-const HERO_IMAGE_HEIGHT = 1280;
-
-const MOBILE_BREAKPOINT = "(max-width: 767px)";
-
-const HERO_BACKGROUND =
-  "bg-[radial-gradient(ellipse_at_72%_24%,#777064_0%,#403B35_48%,#24221F_100%)]";
-
-/* ============================================================
-   03. IMAGE STATE
-   ============================================================ */
-
 type ImageState = {
   key: string;
   loaded: boolean;
   failed: boolean;
   mobileFailed: boolean;
+  attempt: number;
 };
 
-const EMPTY_IMAGE_STATE: ImageState = {
+const IMAGE_WIDTH = 1920;
+const IMAGE_HEIGHT = 1280;
+const IMAGE_QUALITY = 82;
+const IMAGE_SIZES = "100vw";
+
+const MOBILE_BREAKPOINT = "(max-width: 767px)";
+
+const IMAGE_TIMEOUT = 15000;
+const MAX_IMAGE_RETRIES = 1;
+const FALLBACK_TIMEOUT = 12000;
+
+const HERO_BACKGROUND =
+  "bg-[radial-gradient(ellipse_at_72%_24%,#777064_0%,#403B35_48%,#24221F_100%)]";
+
+const EMPTY_STATE: ImageState = {
   key: "",
   loaded: false,
   failed: false,
   mobileFailed: false,
+  attempt: 0,
 };
 
 /* ============================================================
-   04. FALLBACK IMAGE
+   01. SAFE IMAGE PROPS
+   ============================================================ */
+
+function getSafeImageProps(src: string) {
+  if (!src) return null;
+
+  try {
+    return getImageProps({
+      src,
+      alt: "",
+      width: IMAGE_WIDTH,
+      height: IMAGE_HEIGHT,
+      quality: IMAGE_QUALITY,
+      sizes: IMAGE_SIZES,
+    }).props;
+  } catch (error) {
+    console.error("TALA hero image configuration error:", error);
+    return null;
+  }
+}
+
+/* ============================================================
+   02. FALLBACK IMAGE
    ============================================================ */
 
 function HeroFallback({
@@ -91,19 +101,47 @@ function HeroFallback({
   imageClassName,
   priority,
 }: HeroFallbackProps) {
-  const fallbackKey = fallback?.trim() || "";
+  const fallbackUrl =
+    typeof fallback === "string"
+      ? fallback.trim()
+      : "";
 
-  const [failedKey, setFailedKey] = useState("");
+  const [failedUrl, setFailedUrl] = useState("");
+  const [loadedUrl, setLoadedUrl] = useState("");
 
   const fallbackFailed =
-    failedKey === fallbackKey;
+    !fallbackUrl || failedUrl === fallbackUrl;
 
-  const showFallback =
-    Boolean(fallbackKey) && !fallbackFailed;
+  const fallbackLoaded =
+    loadedUrl === fallbackUrl;
+
+  useEffect(() => {
+    if (!fallbackUrl || fallbackFailed || fallbackLoaded) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setFailedUrl(fallbackUrl);
+    }, FALLBACK_TIMEOUT);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    fallbackUrl,
+    fallbackFailed,
+    fallbackLoaded,
+  ]);
 
   const handleFallbackError = useCallback(() => {
-    setFailedKey(fallbackKey);
-  }, [fallbackKey]);
+    if (!fallbackUrl) return;
+
+    setFailedUrl(fallbackUrl);
+  }, [fallbackUrl]);
+
+  const handleFallbackLoad = useCallback(() => {
+    if (!fallbackUrl) return;
+
+    setLoadedUrl(fallbackUrl);
+  }, [fallbackUrl]);
 
   return (
     <div
@@ -116,54 +154,39 @@ function HeroFallback({
         className
       )}
     >
-      {showFallback ? (
-        <img
-          src={fallbackKey}
-          alt={alt}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={priority ? "high" : "auto"}
-          draggable={false}
-          onError={handleFallbackError}
-          className={cn(
-            "absolute inset-0 h-full w-full",
-            "object-cover object-center",
-            imageClassName
+      {!fallbackFailed ? (
+        <>
+          <img
+            src={fallbackUrl}
+            alt={alt}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={priority ? "high" : "auto"}
+            draggable={false}
+            onLoad={handleFallbackLoad}
+            onError={handleFallbackError}
+            className={cn(
+              "absolute inset-0 h-full w-full",
+              "object-cover object-center",
+              imageClassName,
+              !fallbackLoaded && "opacity-0"
+            )}
+          />
+
+          {!fallbackLoaded && (
+            <div
+              aria-hidden="true"
+              className="
+                absolute inset-0
+                flex items-center justify-center
+              "
+            >
+              <TalaPlaceholder />
+            </div>
           )}
-        />
+        </>
       ) : (
-        <div
-          aria-hidden="true"
-          className="
-            flex flex-col
-            items-center
-            gap-3
-            select-none
-          "
-        >
-          <span
-            className="
-              text-[13px]
-              font-light
-              tracking-[0.48em]
-              text-white/70
-            "
-          >
-            TALA
-          </span>
-
-          <span className="h-px w-8 bg-[#D8ED83]/70" />
-
-          <span
-            className="
-              text-[8px]
-              tracking-[0.3em]
-              text-white/35
-            "
-          >
-            LUXURY FASHION
-          </span>
-        </div>
+        <TalaPlaceholder />
       )}
 
       <div
@@ -179,7 +202,48 @@ function HeroFallback({
 }
 
 /* ============================================================
-   05. MAIN HERO IMAGE
+   03. TALA PLACEHOLDER
+   ============================================================ */
+
+function TalaPlaceholder() {
+  return (
+    <div
+      aria-hidden="true"
+      className="
+        flex flex-col
+        items-center
+        gap-3
+        select-none
+      "
+    >
+      <span
+        className="
+          text-[13px]
+          font-light
+          tracking-[0.48em]
+          text-white/70
+        "
+      >
+        TALA
+      </span>
+
+      <span className="h-px w-8 bg-[#D8ED83]/70" />
+
+      <span
+        className="
+          text-[8px]
+          tracking-[0.3em]
+          text-white/35
+        "
+      >
+        LUXURY FASHION
+      </span>
+    </div>
+  );
+}
+
+/* ============================================================
+   04. MAIN HERO IMAGE
    ============================================================ */
 
 export default function HeroImage({
@@ -211,75 +275,42 @@ export default function HeroImage({
     Boolean(mobileImageSrc) &&
     mobileImageSrc !== imageSrc;
 
-  /* ----------------------------------------------------------
-     SOURCE IDENTITY
-     ---------------------------------------------------------- */
-
   const sourceKey =
     `${imageSrc}::TALA::${mobileImageSrc}`;
 
   /* ----------------------------------------------------------
-     RACE-SAFE STATE
+     SOURCE STATE
      ---------------------------------------------------------- */
 
   const [imageState, setImageState] =
-    useState<ImageState>(EMPTY_IMAGE_STATE);
-
-  /*
-   * State belongs to a specific pair of image URLs.
-   *
-   * If the slide changes, the previous state is ignored
-   * immediately during render.
-   *
-   * This avoids resetting state in a passive effect
-   * after a fast image has already loaded.
-   */
+    useState<ImageState>(EMPTY_STATE);
 
   const currentState =
     imageState.key === sourceKey
       ? imageState
-      : EMPTY_IMAGE_STATE;
+      : EMPTY_STATE;
 
-  const loaded = currentState.loaded;
-
-  const failed = currentState.failed;
-
-  const mobileFailed =
-    currentState.mobileFailed;
-
-  /* ----------------------------------------------------------
-     OPTIMIZED DESKTOP IMAGE
-     ---------------------------------------------------------- */
-
-  const desktopImageProps = imageSrc
-    ? getImageProps({
-        src: imageSrc,
-        alt,
-        width: HERO_IMAGE_WIDTH,
-        height: HERO_IMAGE_HEIGHT,
-        quality: HERO_IMAGE_QUALITY,
-        sizes: HERO_IMAGE_SIZES,
-      }).props
-    : null;
+  const {
+    loaded,
+    failed,
+    mobileFailed,
+    attempt,
+  } = currentState;
 
   /* ----------------------------------------------------------
-     OPTIMIZED MOBILE IMAGE
+     IMAGE GENERATION
      ---------------------------------------------------------- */
+
+  const desktopImageProps =
+    getSafeImageProps(imageSrc);
 
   const mobileImageProps =
     hasMobileImage && !mobileFailed
-      ? getImageProps({
-          src: mobileImageSrc,
-          alt,
-          width: HERO_IMAGE_WIDTH,
-          height: HERO_IMAGE_HEIGHT,
-          quality: HERO_IMAGE_QUALITY,
-          sizes: HERO_IMAGE_SIZES,
-        }).props
+      ? getSafeImageProps(mobileImageSrc)
       : null;
 
   /* ----------------------------------------------------------
-     SUCCESS HANDLER
+     STATE HELPERS
      ---------------------------------------------------------- */
 
   const handleLoad = useCallback(() => {
@@ -287,26 +318,23 @@ export default function HeroImage({
       key: sourceKey,
       loaded: true,
       failed: false,
-      mobileFailed:
-        currentState.mobileFailed,
+      mobileFailed: currentState.mobileFailed,
+      attempt: currentState.attempt,
     });
 
     onLoad?.();
   }, [
     sourceKey,
     currentState.mobileFailed,
+    currentState.attempt,
     onLoad,
   ]);
 
-  /* ----------------------------------------------------------
-     FAILURE HANDLER
-     ---------------------------------------------------------- */
-
   const handleError = useCallback(() => {
     /*
-     * First recovery:
-     * if the mobile-specific image fails,
-     * remove the mobile source and retry desktop.
+     * Recovery 1:
+     * Disable the mobile-specific image.
+     * The browser will retry with desktop.
      */
 
     if (
@@ -318,22 +346,40 @@ export default function HeroImage({
         loaded: false,
         failed: false,
         mobileFailed: true,
+        attempt: 0,
       });
 
       return;
     }
 
     /*
-     * Final recovery:
-     * show the configured fallback image.
+     * Recovery 2:
+     * Retry the current source once.
+     */
+
+    if (currentState.attempt < MAX_IMAGE_RETRIES) {
+      setImageState({
+        key: sourceKey,
+        loaded: false,
+        failed: false,
+        mobileFailed: currentState.mobileFailed,
+        attempt: currentState.attempt + 1,
+      });
+
+      return;
+    }
+
+    /*
+     * Recovery 3:
+     * Display the configured fallback.
      */
 
     setImageState({
       key: sourceKey,
       loaded: false,
       failed: true,
-      mobileFailed:
-        currentState.mobileFailed,
+      mobileFailed: currentState.mobileFailed,
+      attempt: currentState.attempt,
     });
 
     onError?.();
@@ -341,7 +387,38 @@ export default function HeroImage({
     sourceKey,
     hasMobileImage,
     currentState.mobileFailed,
+    currentState.attempt,
     onError,
+  ]);
+
+  /* ----------------------------------------------------------
+     LOADING TIMEOUT
+     ---------------------------------------------------------- */
+
+  useEffect(() => {
+    if (
+      !imageSrc ||
+      failed ||
+      loaded ||
+      !desktopImageProps
+    ) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      handleError();
+    }, IMAGE_TIMEOUT);
+
+    return () => window.clearTimeout(timeout);
+  }, [
+    imageSrc,
+    sourceKey,
+    failed,
+    loaded,
+    attempt,
+    mobileFailed,
+    desktopImageProps?.src,
+    handleError,
   ]);
 
   /* ----------------------------------------------------------
@@ -355,7 +432,6 @@ export default function HeroImage({
   ) {
     return (
       <HeroFallback
-        key={fallback || "tala-hero-fallback"}
         alt={alt}
         fallback={fallback}
         priority={priority}
@@ -366,7 +442,7 @@ export default function HeroImage({
   }
 
   /* ==========================================================
-     06. RESPONSIVE IMAGE RENDER
+     05. RESPONSIVE IMAGE RENDER
      ========================================================== */
 
   return (
@@ -377,7 +453,7 @@ export default function HeroImage({
         className
       )}
     >
-      {/* BACKGROUND WHILE LOADING */}
+      {/* BACKGROUND */}
 
       <div
         aria-hidden="true"
@@ -387,7 +463,7 @@ export default function HeroImage({
         )}
       />
 
-      {/* RESPONSIVE IMAGE */}
+      {/* IMAGE */}
 
       <picture
         className="
@@ -404,6 +480,7 @@ export default function HeroImage({
         )}
 
         <img
+          key={`${sourceKey}-${attempt}-${mobileFailed}`}
           {...desktopImageProps}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
@@ -426,7 +503,7 @@ export default function HeroImage({
         />
       </picture>
 
-      {/* LOADING INDICATOR */}
+      {/* LOADING STATE */}
 
       {!loaded && (
         <div
@@ -438,38 +515,47 @@ export default function HeroImage({
             justify-center
           "
         >
-          <div className="
-            flex flex-col
-            items-center gap-3
-          ">
-            <span className="
-              text-[11px]
-              font-light
-              tracking-[0.48em]
-              text-white/50
-            ">
+          <div
+            className="
+              flex flex-col
+              items-center
+              gap-3
+            "
+          >
+            <span
+              className="
+                text-[11px]
+                font-light
+                tracking-[0.48em]
+                text-white/50
+              "
+            >
               TALA
             </span>
 
-            <span className="
-              relative block
-              h-px w-9
-              overflow-hidden
-              bg-white/15
-            ">
-              <span className="
-                absolute inset-y-0 left-0
-                w-full
-                origin-left
-                animate-pulse
-                bg-[#D8ED83]/80
-              "/>
+            <span
+              className="
+                relative block
+                h-px w-9
+                overflow-hidden
+                bg-white/15
+              "
+            >
+              <span
+                className="
+                  absolute inset-y-0 left-0
+                  w-full
+                  origin-left
+                  animate-pulse
+                  bg-[#D8ED83]/80
+                "
+              />
             </span>
           </div>
         </div>
       )}
 
-      {/* SUBTLE IMAGE FINISH */}
+      {/* IMAGE FINISH */}
 
       <div
         aria-hidden="true"
