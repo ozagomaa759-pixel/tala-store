@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -64,9 +65,13 @@ function isRealImage(src?: string | null) {
 function ProductImage({
   src,
   alt,
+  priority = false,
+  eager = false,
 }: {
   src?: string | null;
   alt: string;
+  priority?: boolean;
+  eager?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -90,13 +95,17 @@ function ProductImage({
   }
 
   return (
-    <img
-      src={src ?? undefined}
+    <Image
+      src={src}
       alt={alt}
-      loading="lazy"
-      decoding="async"
+      fill
+      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+      quality={82}
+      priority={priority}
+      loading={eager || priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
       onError={() => setFailed(true)}
-      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+      className="object-cover transition-transform duration-700 group-hover:scale-[1.045]"
     />
   );
 }
@@ -539,6 +548,8 @@ export default function SetsCollectionPage() {
                     <ProductImage
                       src={product.image}
                       alt={product.name}
+                      priority={index < 2}
+                      eager={index < 4}
                     />
 
                     {!product.isAvailable && (
