@@ -193,7 +193,7 @@ export default function SetsCollectionPage() {
 
     async function loadCollection() {
       try {
-        const response = await fetch("/api/categories", {
+        const response = await fetch("/api/categories?slug=sets", {
           cache: "no-store",
         });
 
