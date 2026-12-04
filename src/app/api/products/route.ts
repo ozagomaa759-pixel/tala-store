@@ -1,34 +1,40 @@
 
 import { NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
+import { TALA_CACHE_TAGS } from "@/lib/tala-cache";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-export async function GET() {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+type PublicCatalog = {
+  products: Array<Record<string, unknown>>;
+  categories: Array<Record<string, unknown>>;
+};
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Supabase configuration is missing.",
-        },
-        { status: 500 }
-      );
-    }
+function createPublicClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    const supabase = createClient(
-      supabaseUrl,
-      supabaseAnonKey,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
-      }
-    );
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase configuration is missing.");
+  }
+
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+/**
+ * Cache only public product and category information.
+ * Inventory and variant stock are deliberately excluded.
+ */
+const getCachedPublicCatalog = unstable_cache(
+  async (): Promise<PublicCatalog> => {
+    const supabase = createPublicClient();
 
     const [
       { data: products, error: productsError },
@@ -50,31 +56,42 @@ export async function GET() {
     ]);
 
     if (productsError) {
-      console.error("Public products API:", productsError);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Could not load published products.",
-        },
-        { status: 500 }
-      );
+      console.error("TALA cached products query:", productsError);
+      throw new Error("Could not load published products.");
     }
 
     if (categoriesError) {
-      console.error("Public categories API:", categoriesError);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Could not load product categories.",
-        },
-        { status: 500 }
-      );
+      console.error("TALA cached categories query:", categoriesError);
+      throw new Error("Could not load product categories.");
     }
 
-    const productIds = (products ?? []).map(
-      (product) => product.id
+    return {
+      products: products ?? [],
+      categories: categories ?? [],
+    };
+  },
+  ["tala-public-catalog-v1"],
+  {
+    revalidate: 60,
+    tags: [
+      TALA_CACHE_TAGS.products,
+      TALA_CACHE_TAGS.categories,
+      TALA_CACHE_TAGS.collections,
+      TALA_CACHE_TAGS.homepage,
+      TALA_CACHE_TAGS.storefront,
+    ],
+  }
+);
+
+export async function GET() {
+  try {
+    const catalog = await getCachedPublicCatalog();
+
+    // Always read variants and stock directly.
+    const supabase = createPublicClient();
+
+    const productIds = catalog.products.map(
+      (product) => product.id as string
     );
 
     let variants: Array<{
@@ -98,13 +115,12 @@ export async function GET() {
         .eq("is_active", true);
 
       if (error) {
-        console.error("Public variants API:", error);
+        console.error("TALA live variants query:", error);
 
         return NextResponse.json(
           {
             success: false,
-            message:
-              "Could not load product sizes, colors, and stock.",
+            message: "Could not load product sizes, colors, and stock.",
           },
           { status: 500 }
         );
@@ -116,13 +132,13 @@ export async function GET() {
     return NextResponse.json(
       {
         success: true,
-        products: products ?? [],
-        categories: categories ?? [],
+        products: catalog.products,
+        categories: catalog.categories,
         variants,
       },
       {
         headers: {
-          "Cache-Control": "no-store",
+          "Cache-Control": "no-store, max-age=0",
         },
       }
     );
@@ -132,7 +148,10 @@ export async function GET() {
     return NextResponse.json(
       {
         success: false,
-        message: "An unexpected error occurred.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred.",
       },
       { status: 500 }
     );
