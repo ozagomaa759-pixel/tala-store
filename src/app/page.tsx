@@ -21,6 +21,8 @@ import HeroSlider, {
   type HeroSlide,
 } from "@/components/home/HeroSlider";
 
+import CategoryImage from "@/components/home/CategoryImage";
+
 import { useCartCount } from "@/lib/tala-cart";
 import { getTalaProducts } from "@/lib/tala-products";
 import type { Product } from "@/data/products";
@@ -28,7 +30,7 @@ import type { Product } from "@/data/products";
 /* =========================================================
    TALA HOMEPAGE
    Modern Luxury × Gen Z
-   Reliable hero data delivery
+   Reliable image presentation
    ========================================================= */
 
 type Category = {
@@ -371,17 +373,6 @@ export default function HomePage() {
   ];
 
   /* =======================================================
-     HERO FALLBACK
-     ======================================================= */
-
-  const fallbackHeroImage =
-    products.find(
-      (product) =>
-        typeof product.image === "string" &&
-        product.image.trim().length > 0
-    )?.image || undefined;
-
-  /* =======================================================
      RENDER
      ======================================================= */
 
@@ -394,7 +385,6 @@ export default function HomePage() {
         slides={heroSlides}
         cartCount={cartCount}
         onOpenMenu={() => setMenuOpen(true)}
-        fallbackImage={fallbackHeroImage}
       />
 
       {/* INTRO */}
@@ -470,6 +460,7 @@ export default function HomePage() {
               );
 
               const image = category?.image_url;
+              const mobileImage = category?.mobile_image_url;
 
               return (
                 <Link
@@ -477,14 +468,12 @@ export default function HomePage() {
                   key={collection.name}
                   className="group relative block aspect-[3/4] overflow-hidden bg-[#B9AEA1] sm:aspect-[4/5]"
                 >
-                  {image ? (
-                    <Image
-                      src={image}
+                  {image || mobileImage ? (
+                    <CategoryImage
+                      desktopSrc={image}
+                      mobileSrc={mobileImage}
                       alt={category?.name || collection.name}
-                      fill
                       sizes={COLLECTION_IMAGE_SIZES}
-                      loading="lazy"
-                      className="object-cover transition-transform duration-1000 group-hover:scale-[1.05]"
                     />
                   ) : (
                     <div
