@@ -1,63 +1,59 @@
 
 "use client";
 
+import { getImageProps } from "next/image";
 import { useEffect } from "react";
 
 /* =========================================================
    TALA — HERO IMAGE PRELOADER
-   Intelligent, lightweight and failure-safe image loading
+   Responsive Next.js image preloading
+   Browser-selected image candidates
+   Duplicate request protection
+   Failure-safe cache
    ========================================================= */
+
+/* ---------------------------------------------------------
+   TYPES
+   --------------------------------------------------------- */
 
 export type HeroSlideImage = {
   image_url: string;
   mobile_image_url: string | null;
 };
 
-type ImageSource = {
+type ResponsiveImageSource = {
   url: string;
-  optimized: boolean;
+  src: string;
+  srcSet: string;
+  sizes: string;
 };
 
-/* =========================================================
+/* ---------------------------------------------------------
    CONFIGURATION
-   Keep these values synchronized with HeroImage.tsx
-   and next.config.ts
-   ========================================================= */
+   --------------------------------------------------------- */
 
 const IMAGE_QUALITY = 82;
+const IMAGE_WIDTH = 1920;
+const IMAGE_HEIGHT = 1280;
+const IMAGE_SIZES = "100vw";
 
-const OPTIMIZED_DEVICE_SIZES = [
-  360,
-  390,
-  430,
-  540,
-  640,
-  750,
-  828,
-  1080,
-  1200,
-  1440,
-  1920,
-  2048,
-] as const;
+const MOBILE_BREAKPOINT = "(max-width: 767px)";
 
-/* =========================================================
-   REQUEST CACHE
-   Successful requests stay cached.
-   Failed requests are removed so they can be retried.
-   ========================================================= */
+/*
+  Cache stores active and successful requests.
+  Failed requests are removed so they can be retried.
+*/
 
 const heroImageCache = new Map<string, Promise<boolean>>();
 
 /* =========================================================
-   URL UTILITIES
+   SOURCE HELPERS
    ========================================================= */
 
 function normalizeImageUrl(
   url: string | null | undefined
 ): string {
   if (typeof url !== "string") return "";
-
   return url.trim();
 }
 
@@ -65,70 +61,22 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
-/* =========================================================
-   DEVICE DETECTION
-   ========================================================= */
-
 function isMobileViewport(): boolean {
   if (!isBrowser()) return false;
 
-  return window.matchMedia("(max-width: 767px)").matches;
-}
-
-function getOptimizedImageWidth(): number {
-  if (!isBrowser()) return 1200;
-
-  const viewportWidth = window.innerWidth || 1200;
-
-  const pixelRatio = Math.min(
-    Math.max(window.devicePixelRatio || 1, 1),
-    2
-  );
-
-  const requiredWidth = Math.ceil(
-    viewportWidth * pixelRatio
-  );
-
-  return (
-    OPTIMIZED_DEVICE_SIZES.find(
-      (size) => size >= requiredWidth
-    ) ?? OPTIMIZED_DEVICE_SIZES[
-      OPTIMIZED_DEVICE_SIZES.length - 1
-    ]
-  );
+  return window.matchMedia(
+    MOBILE_BREAKPOINT
+  ).matches;
 }
 
 /* =========================================================
-   NEXT IMAGE URL
+   RESPONSIVE IMAGE PROPS
    ========================================================= */
 
-function getOptimizedImageUrl(source: string): string {
-  const url = normalizeImageUrl(source);
-
-  if (!url) return "";
-
-  const params = new URLSearchParams({
-    url,
-    w: String(getOptimizedImageWidth()),
-    q: String(IMAGE_QUALITY),
-  });
-
-  return `/_next/image?${params.toString()}`;
-}
-
-/* =========================================================
-   RESPONSIVE SOURCE SELECTION
-   ========================================================= */
-
-function getSlideImageSource(
+function getResponsiveImageSource(
   slide: HeroSlideImage | null | undefined
-): ImageSource {
-  if (!slide) {
-    return {
-      url: "",
-      optimized: false,
-    };
-  }
+): ResponsiveImageSource | null {
+  if (!slide) return null;
 
   const desktopUrl = normalizeImageUrl(
     slide.image_url
@@ -138,28 +86,38 @@ function getSlideImageSource(
     slide.mobile_image_url
   );
 
-  if (isMobileViewport() && mobileUrl) {
-    return {
-      url: mobileUrl,
-      optimized: false,
-    };
-  }
+  const selectedUrl =
+    isMobileViewport() && mobileUrl
+      ? mobileUrl
+      : desktopUrl;
 
-  if (!desktopUrl) {
-    return {
-      url: "",
-      optimized: false,
-    };
-  }
+  if (!selectedUrl) return null;
 
-  return {
-    url: getOptimizedImageUrl(desktopUrl),
-    optimized: true,
-  };
+  try {
+    const imageProps = getImageProps({
+      src: selectedUrl,
+      alt: "",
+      width: IMAGE_WIDTH,
+      height: IMAGE_HEIGHT,
+      quality: IMAGE_QUALITY,
+      sizes: IMAGE_SIZES,
+    }).props;
+
+    if (!imageProps.src) return null;
+
+    return {
+      url: selectedUrl,
+      src: imageProps.src,
+      srcSet: imageProps.srcSet || "",
+      sizes: imageProps.sizes || IMAGE_SIZES,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /* =========================================================
-   PRELOAD SINGLE IMAGE
+   SINGLE IMAGE PRELOADER
    ========================================================= */
 
 export function preloadHeroImage(
@@ -171,7 +129,49 @@ export function preloadHeroImage(
     return Promise.resolve(false);
   }
 
-  const cachedRequest = heroImageCache.get(url);
+  let optimizedSource: ResponsiveImageSource;
+
+  try {
+    const imageProps = getImageProps({
+      src: url,
+      alt: "",
+      width: IMAGE_WIDTH,
+      height: IMAGE_HEIGHT,
+      quality: IMAGE_QUALITY,
+      sizes: IMAGE_SIZES,
+    }).props;
+
+    optimizedSource = {
+      url,
+      src: imageProps.src,
+      srcSet: imageProps.srcSet || "",
+      sizes: imageProps.sizes || IMAGE_SIZES,
+    };
+  } catch {
+    return Promise.resolve(false);
+  }
+
+  return preloadResponsiveSource(optimizedSource);
+}
+
+/* =========================================================
+   RESPONSIVE REQUEST ENGINE
+   ========================================================= */
+
+function preloadResponsiveSource(
+  source: ResponsiveImageSource
+): Promise<boolean> {
+  if (!isBrowser()) {
+    return Promise.resolve(false);
+  }
+
+  const cacheKey = [
+    source.url,
+    source.srcSet,
+    source.sizes,
+  ].join("|");
+
+  const cachedRequest = heroImageCache.get(cacheKey);
 
   if (cachedRequest) {
     return cachedRequest;
@@ -188,9 +188,7 @@ export function preloadHeroImage(
       settled = true;
 
       if (!success) {
-        if (heroImageCache.get(url) === request) {
-          heroImageCache.delete(url);
-        }
+        heroImageCache.delete(cacheKey);
       }
 
       resolve(success);
@@ -220,7 +218,24 @@ export function preloadHeroImage(
       finish(false);
     };
 
-    image.src = url;
+    /*
+      Match the responsive image configuration used
+      by HeroImage. The browser selects the appropriate
+      candidate based on viewport and device pixel ratio.
+    */
+
+    if (source.srcSet) {
+      image.srcset = source.srcSet;
+    }
+
+    image.sizes = source.sizes;
+
+    /*
+      Set src after srcset and sizes so the browser
+      can select the correct optimized candidate.
+    */
+
+    image.src = source.src;
 
     if (image.complete) {
       if (image.naturalWidth > 0) {
@@ -231,33 +246,35 @@ export function preloadHeroImage(
     }
   });
 
-  heroImageCache.set(url, request);
+  heroImageCache.set(cacheKey, request);
 
   return request;
 }
 
 /* =========================================================
-   PRELOAD SINGLE SLIDE
+   SINGLE SLIDE PRELOADER
    ========================================================= */
 
 export async function preloadHeroSlide(
   slide: HeroSlideImage | null | undefined
 ): Promise<boolean> {
-  if (!slide) return false;
+  if (!slide || !isBrowser()) return false;
 
-  const selectedSource = getSlideImageSource(slide);
+  const source = getResponsiveImageSource(slide);
 
-  if (!selectedSource.url) return false;
+  if (!source) return false;
 
-  return preloadHeroImage(selectedSource.url);
+  return preloadResponsiveSource(source);
 }
 
 /* =========================================================
-   PRELOAD MULTIPLE SLIDES
+   MULTIPLE SLIDES PRELOADER
    ========================================================= */
 
 export async function preloadHeroSlides(
-  slides: Array<HeroSlideImage | null | undefined>
+  slides: Array<
+    HeroSlideImage | null | undefined
+  >
 ): Promise<boolean[]> {
   return Promise.all(
     slides.map((slide) => preloadHeroSlide(slide))
@@ -266,8 +283,6 @@ export async function preloadHeroSlides(
 
 /* =========================================================
    HERO PRELOADER COMPONENT
-   Only preloads the next slide.
-   Avoids unnecessary previous-slide downloads.
    ========================================================= */
 
 export function HeroPreloader({
@@ -278,13 +293,19 @@ export function HeroPreloader({
   activeIndex: number;
 }) {
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (
+      !isBrowser() ||
+      slides.length < 2
+    ) {
+      return;
+    }
 
     const safeIndex =
       ((activeIndex % slides.length) + slides.length) %
       slides.length;
 
-    const nextIndex = (safeIndex + 1) % slides.length;
+    const nextIndex =
+      (safeIndex + 1) % slides.length;
 
     const nextSlide = slides[nextIndex];
 
@@ -298,26 +319,29 @@ export function HeroPreloader({
       void preloadHeroSlide(nextSlide);
     };
 
-    if (typeof window !== "undefined") {
-      const idleWindow = window as Window & {
-        requestIdleCallback?: (
-          callback: () => void,
-          options?: { timeout: number }
-        ) => number;
-        cancelIdleCallback?: (id: number) => void;
-      };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number }
+      ) => number;
 
-      if (idleWindow.requestIdleCallback) {
-        const idleId = idleWindow.requestIdleCallback(
+      cancelIdleCallback?: (
+        id: number
+      ) => void;
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      const idleId =
+        idleWindow.requestIdleCallback(
           preloadNextSlide,
           { timeout: 1200 }
         );
 
-        return () => {
-          cancelled = true;
-          idleWindow.cancelIdleCallback?.(idleId);
-        };
-      }
+      return () => {
+        cancelled = true;
+
+        idleWindow.cancelIdleCallback?.(idleId);
+      };
     }
 
     const fallbackId = window.setTimeout(
@@ -327,6 +351,7 @@ export function HeroPreloader({
 
     return () => {
       cancelled = true;
+
       window.clearTimeout(fallbackId);
     };
   }, [slides, activeIndex]);
@@ -346,10 +371,6 @@ export function clearHeroImageCache(): void {
   heroImageCache.clear();
 }
 
-/* =========================================================
-   CACHE INSPECTION
-   ========================================================= */
-
 export function isHeroImageCached(
   source: string | null | undefined
 ): boolean {
@@ -357,5 +378,11 @@ export function isHeroImageCached(
 
   if (!url) return false;
 
-  return heroImageCache.has(url);
+  for (const key of heroImageCache.keys()) {
+    if (key.startsWith(`${url}|`)) {
+      return true;
+    }
+  }
+
+  return false;
 }
