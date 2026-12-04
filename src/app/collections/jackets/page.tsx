@@ -185,7 +185,7 @@ export default function JacketsCollectionPage() {
 
     async function loadCollection() {
       try {
-        const response = await fetch("/api/categories", {
+        const response = await fetch("/api/categories?slug=jackets", {
           cache: "no-store",
         });
 
