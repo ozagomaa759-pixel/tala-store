@@ -28,7 +28,6 @@ const sections = [
     href: "/admin/products",
     icon: Package,
     tag: "Store catalogue",
-    accent: "bg-[#E9EDDF] text-[#687A50]",
   },
   {
     number: "02",
@@ -37,7 +36,6 @@ const sections = [
     href: "/admin/categories",
     icon: Tags,
     tag: "Store structure",
-    accent: "bg-[#F4E9E4] text-[#A36F61]",
   },
   {
     number: "03",
@@ -46,7 +44,6 @@ const sections = [
     href: "/admin/orders",
     icon: ShoppingBag,
     tag: "Customer activity",
-    accent: "bg-[#E8EDF1] text-[#627B8C]",
   },
   {
     number: "04",
@@ -55,7 +52,6 @@ const sections = [
     href: "/admin/customers",
     icon: Users,
     tag: "Customer relationships",
-    accent: "bg-[#EEE8F2] text-[#806B91]",
   },
   {
     number: "05",
@@ -64,7 +60,6 @@ const sections = [
     href: "/admin/inventory",
     icon: Boxes,
     tag: "Stock control",
-    accent: "bg-[#F2EEDF] text-[#8C8051]",
   },
   {
     number: "06",
@@ -73,7 +68,6 @@ const sections = [
     href: "/admin/hero",
     icon: Images,
     tag: "Homepage experience",
-    accent: "bg-[#E9EDDF] text-[#687A50]",
   },
 ];
 
@@ -93,9 +87,7 @@ export default function AdminPage() {
         method: "POST",
       });
 
-      if (!response.ok) {
-        throw new Error("Logout failed");
-      }
+      if (!response.ok) throw new Error("Logout failed");
 
       router.replace("/admin/login");
       router.refresh();
@@ -106,18 +98,19 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#F5F3ED] text-[#292D25]">
+    <main className="min-h-screen overflow-hidden bg-[#F4F0E9] text-[#292923]">
       <div className="mx-auto max-w-[1500px] px-5 py-6 sm:px-8 lg:px-12">
-        <header className="flex items-center justify-between border-b border-[#E2E1D8] pb-5">
+
+        <header className="flex items-center justify-between border-b border-[#B8AA98]/40 pb-5">
           <Link href="/admin" className="group flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#292D25] text-[#D8ED83]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#292923] text-[#D8ED83]">
               <Sparkles size={19} />
             </span>
             <span>
               <span className="block text-lg font-semibold tracking-[0.2em]">
                 TALA
               </span>
-              <span className="block text-[8px] uppercase tracking-[0.24em] text-[#929187]">
+              <span className="block text-[8px] uppercase tracking-[0.24em] text-[#817568]">
                 Administration
               </span>
             </span>
@@ -127,7 +120,7 @@ export default function AdminPage() {
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DEDDD4] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B70] transition hover:border-[#292D25] hover:text-[#292D25] disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#B8AA98]/50 bg-[#F4F0E9] px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#625B50] transition hover:border-[#292923] hover:bg-[#292923] hover:text-[#D8ED83] disabled:opacity-50"
           >
             {loggingOut ? (
               <Loader2 size={14} className="animate-spin" />
@@ -139,12 +132,12 @@ export default function AdminPage() {
         </header>
 
         {logoutError && (
-          <div className="mt-4 rounded-xl border border-[#EBCFCB] bg-[#FBF0EE] p-3 text-xs text-[#A05249]">
+          <div className="mt-4 rounded-xl border border-[#B8AA98] bg-[#E8DED1] p-3 text-xs text-[#713F36]">
             {logoutError}
           </div>
         )}
 
-        <section className="relative mt-8 overflow-hidden rounded-[28px] bg-[#292D25] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14">
+        <section className="relative mt-8 overflow-hidden rounded-[28px] bg-[#292923] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14">
           <div className="pointer-events-none absolute -right-16 -top-32 h-80 w-80 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -right-4 -top-20 h-56 w-56 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute bottom-[-100px] right-[25%] h-48 w-48 rounded-full bg-[#D8ED83]/10 blur-3xl" />
@@ -178,7 +171,7 @@ export default function AdminPage() {
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
                 href="/admin/products"
-                className="inline-flex h-12 items-center gap-3 rounded-full bg-[#D8ED83] px-6 text-xs font-semibold text-[#292D25] transition hover:bg-[#E5F5A7]"
+                className="inline-flex h-12 items-center gap-3 rounded-full bg-[#D8ED83] px-6 text-xs font-semibold text-[#292923] transition hover:bg-[#E5F5A7]"
               >
                 Manage products
                 <ArrowUpRight size={16} />
@@ -214,16 +207,16 @@ export default function AdminPage() {
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#8B9278]">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#817568]">
                 Manage your business
               </p>
               <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em]">
-                Your workspace<span className="text-[#A7B68C]">.</span>
+                Your workspace<span className="text-[#D8ED83]">.</span>
               </h2>
             </div>
 
-            <div className="flex items-center gap-2 text-[10px] text-[#89877D]">
-              <CheckCircle2 size={14} className="text-[#879B6D]" />
+            <div className="flex items-center gap-2 text-[10px] text-[#625B50]">
+              <CheckCircle2 size={14} className="text-[#71804C]" />
               <span>Administration portal</span>
             </div>
           </div>
@@ -236,22 +229,20 @@ export default function AdminPage() {
                 <Link
                   key={section.number}
                   href={section.href}
-                  className="group relative flex min-h-[245px] flex-col overflow-hidden rounded-[22px] border border-[#E7E5DC] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#C9CFB8] hover:shadow-[0_16px_45px_rgba(41,45,37,0.06)] sm:p-7"
+                  className="group relative flex min-h-[245px] flex-col overflow-hidden rounded-[22px] border border-[#B8AA98]/45 bg-[#EAE3D9] p-6 transition duration-300 hover:-translate-y-1 hover:border-[#292923]/40 hover:bg-[#F4F0E9] hover:shadow-[0_16px_45px_rgba(41,41,35,0.09)] sm:p-7"
                 >
                   <div className="flex items-start justify-between">
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl ${section.accent}`}
-                    >
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#292923] text-[#D8ED83]">
                       <Icon size={21} strokeWidth={1.7} />
                     </span>
 
-                    <span className="text-[10px] font-medium tracking-[0.15em] text-[#B0AFA4]">
+                    <span className="text-[10px] font-medium tracking-[0.15em] text-[#817568]">
                       {section.number}
                     </span>
                   </div>
 
                   <div className="mt-7">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#9A9A8E]">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#817568]">
                       {section.tag}
                     </p>
 
@@ -259,17 +250,17 @@ export default function AdminPage() {
                       {section.title}
                     </h3>
 
-                    <p className="mt-3 max-w-sm text-xs leading-6 text-[#89877D]">
+                    <p className="mt-3 max-w-sm text-xs leading-6 text-[#625B50]">
                       {section.description}
                     </p>
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between border-t border-[#F0EFE9] pt-5">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#777B70]">
+                  <div className="mt-auto flex items-center justify-between border-t border-[#B8AA98]/40 pt-5">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#625B50]">
                       Open section
                     </span>
 
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F3ED] transition group-hover:bg-[#D8ED83]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#292923] text-[#D8ED83] transition group-hover:bg-[#D8ED83] group-hover:text-[#292923]">
                       <ChevronRight
                         size={16}
                         className="transition group-hover:translate-x-0.5"
@@ -282,11 +273,11 @@ export default function AdminPage() {
           </div>
         </section>
 
-        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E1D8] py-6">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#929187]">
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-[#B8AA98]/40 py-6">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#817568]">
             TALA / Luxury Fashion
           </p>
-          <p className="text-[9px] tracking-[0.12em] text-[#AAA99F]">
+          <p className="text-[9px] tracking-[0.12em] text-[#817568]">
             YOUR IDEAS, AMPLIFIED.
           </p>
         </footer>
