@@ -409,7 +409,10 @@ export default function CollectionsPage() {
       </section>
 
       {/* Closing statement */}
-      <section className="border-t border-[#292923]/15 px-5 py-20 text-center sm:py-28" style={{ backgroundColor: THEME.surface }}>
+      <section
+        className="border-t border-[#292923]/15 px-5 py-20 text-center sm:py-28"
+        style={{ backgroundColor: THEME.surface }}
+      >
         <p className="mb-5 text-[9px] font-bold uppercase tracking-[0.3em] text-[#625B50]">
           MORE THAN A LOOK
         </p>
@@ -426,12 +429,19 @@ export default function CollectionsPage() {
           Find the pieces that feel like you.
         </p>
 
+        {/* Visible CTA */}
         <Link
           href="/collections/all-pieces"
-          className="mt-8 inline-flex items-center gap-4 bg-[#292923] px-7 py-4 text-[9px] font-bold uppercase tracking-[0.2em] text-[#B8AA98] transition-colors hover:bg-[#D8ED83] hover:text-[#292923]"
+          className="mt-8 inline-flex min-w-[240px] items-center justify-center gap-4 px-8 py-5 text-[11px] font-bold uppercase tracking-[0.22em] transition-all duration-300 hover:bg-[#D8ED83] hover:text-[#292923]"
+          style={{
+            backgroundColor: "#292923",
+            color: "#D8ED83",
+            opacity: 1,
+            visibility: "visible",
+          }}
         >
-          SHOP ALL PIECES
-          <ArrowUpRight size={15} />
+          <span>EXPLORE THE COLLECTION</span>
+          <ArrowUpRight size={17} />
         </Link>
       </section>
 
