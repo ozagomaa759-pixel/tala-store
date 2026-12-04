@@ -386,7 +386,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-col items-start gap-7 md:items-end md:text-right">
-            <p className="max-w-[390px] text-sm leading-8 text-[#D8ED83]/85">
+            <p className="max-w-[390px] text-sm leading-8 text-white">
               A fresh take on everyday dressing.
               Unexpected details, expressive pieces,
               and a little something that makes it yours.
