@@ -25,16 +25,11 @@ export default function CategoryImage({
   const mobile = mobileSrc?.trim() || "";
 
   const [isMobile, setIsMobile] = useState(false);
-  const [usingDesktopFallback, setUsingDesktopFallback] =
-    useState(false);
-  const [status, setStatus] =
-    useState<ImageStatus>("loading");
+  const [mobileFailed, setMobileFailed] = useState(false);
+  const [status, setStatus] = useState<ImageStatus>("loading");
 
   const selectedSource =
-    isMobile &&
-    mobile &&
-    mobile !== desktop &&
-    !usingDesktopFallback
+    isMobile && mobile && mobile !== desktop && !mobileFailed
       ? mobile
       : desktop;
 
@@ -43,7 +38,7 @@ export default function CategoryImage({
 
     const updateViewport = () => {
       setIsMobile(media.matches);
-      setUsingDesktopFallback(false);
+      setMobileFailed(false);
       setStatus("loading");
     };
 
@@ -62,27 +57,22 @@ export default function CategoryImage({
   const handleError = useCallback(() => {
     if (
       isMobile &&
+      selectedSource === mobile &&
       mobile &&
+      desktop &&
       mobile !== desktop &&
-      !usingDesktopFallback &&
-      desktop
+      !mobileFailed
     ) {
-      setUsingDesktopFallback(true);
+      setMobileFailed(true);
       setStatus("loading");
       return;
     }
 
     setStatus("failed");
-  }, [
-    isMobile,
-    mobile,
-    desktop,
-    usingDesktopFallback,
-  ]);
+  }, [isMobile, selectedSource, mobile, desktop, mobileFailed]);
 
   useEffect(() => {
     setStatus("loading");
-    setUsingDesktopFallback(false);
   }, [selectedSource]);
 
   if (!selectedSource || status === "failed") {
@@ -92,6 +82,7 @@ export default function CategoryImage({
         aria-label={alt}
         className={`
           absolute inset-0
+          flex items-center justify-center
           bg-gradient-to-br
           from-[#A99B8B]
           via-[#777064]
@@ -99,19 +90,9 @@ export default function CategoryImage({
           ${className}
         `}
       >
-        <div className="
-          absolute inset-0
-          flex items-center justify-center
-        ">
-          <span className="
-            text-[11px]
-            font-light
-            tracking-[0.42em]
-            text-white/65
-          ">
-            TALA
-          </span>
-        </div>
+        <span className="text-[11px] font-light tracking-[0.42em] text-white/65">
+          TALA
+        </span>
       </div>
     );
   }
