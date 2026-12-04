@@ -75,11 +75,14 @@ export default function RootLayout({
       >
         <TalaOpening />
 
+        <AnnouncementBar />
+
         <AnimationProvider>
-          <AnnouncementBar />
           {children}
-          <CartAddedToast />
         </AnimationProvider>
+
+        {/* Global cart notification — outside page animations */}
+        <CartAddedToast />
       </body>
     </html>
   );
