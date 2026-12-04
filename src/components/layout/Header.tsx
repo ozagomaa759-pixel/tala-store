@@ -27,7 +27,6 @@ const navigation = [
 
 const THEME = {
   page: "#B8AA98",
-  surface: "#A99A88",
   ink: "#292923",
   muted: "#625B50",
   lime: "#D8ED83",
@@ -94,7 +93,6 @@ export default function Header() {
     if (!query) return;
 
     closePanels();
-
     router.push(`/search?q=${encodeURIComponent(query)}`);
   }
 
@@ -328,17 +326,31 @@ export default function Header() {
             ))}
           </nav>
 
-          {/* Shopping bag */}
+          {/* Shopping bag - fixed visibility */}
           <Link
             href="/cart"
             onClick={closePanels}
-            className="mt-8 flex min-h-14 items-center justify-between bg-[#292923] px-5 py-4 text-[#F0E7D9] transition-colors hover:bg-[#3A3A32] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#59633D]"
+            aria-label={`View shopping bag, ${cartCount} items`}
+            className="mt-8 flex min-h-14 w-full items-center justify-between px-5 py-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8ED83]"
+            style={{
+              backgroundColor: "#292923",
+              color: "#D8ED83",
+              opacity: 1,
+              visibility: "visible",
+            }}
           >
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em]">
+            <span
+              className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.2em]"
+              style={{ color: "#F0E7D9" }}
+            >
+              <ShoppingBag size={17} strokeWidth={1.6} />
               View Shopping Bag
             </span>
 
-            <span className="flex items-center gap-3 text-[10px]">
+            <span
+              className="flex items-center gap-3 text-[10px] font-semibold"
+              style={{ color: "#D8ED83" }}
+            >
               {cartCount} Items
               <ArrowRight size={15} />
             </span>
@@ -349,7 +361,8 @@ export default function Header() {
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 flex min-h-14 items-center justify-between border border-[#292923]/20 px-5 py-4 transition-colors hover:border-[#59633D] hover:bg-[#D8ED83]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#59633D]"
+            className="mt-4 flex min-h-14 items-center justify-between border px-5 py-4 transition-colors hover:bg-[#D8ED83]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#59633D]"
+            style={{ borderColor: "rgba(41,41,35,0.2)" }}
           >
             <span className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.16em]">
               <Instagram size={17} />
