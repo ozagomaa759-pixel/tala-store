@@ -20,6 +20,7 @@ type CollectionData = {
   name?: string;
   slug?: string;
   image_url?: string | null;
+  mobile_image_url?: string | null;
   headline?: string | null;
   subtitle?: string | null;
   overlay_opacity?: number | null;
@@ -57,6 +58,58 @@ function isRealImage(src?: string | null) {
   );
 }
 
+function HeroFallback() {
+  return (
+    <div
+      className="absolute inset-0 -z-20 overflow-hidden"
+      style={{ backgroundColor: THEME.stone }}
+    >
+      <div className="absolute -right-20 -top-32 h-[500px] w-[500px] rounded-full border border-[#292923]/15" />
+      <div className="absolute -right-4 -top-16 h-[370px] w-[370px] rounded-full border border-[#292923]/15" />
+      <div className="absolute -bottom-48 left-[25%] h-[550px] w-[550px] rounded-full border border-[#292923]/15" />
+      <span className="absolute right-[8%] top-[18%] font-serif text-[180px] font-light tracking-[-0.1em] text-[#292923]/10 sm:text-[280px]">
+        T.
+      </span>
+    </div>
+  );
+}
+
+function HeroImage({
+  desktop,
+  mobile,
+}: {
+  desktop?: string | null;
+  mobile?: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  const desktopValid = isRealImage(desktop);
+  const mobileValid = isRealImage(mobile);
+
+  if (!desktopValid || failed) {
+    return <HeroFallback />;
+  }
+
+  return (
+    <picture className="absolute inset-0 -z-20 block h-full w-full">
+      {mobileValid && (
+        <source
+          media="(max-width: 767px)"
+          srcSet={mobile!}
+        />
+      )}
+      <img
+        src={desktop!}
+        alt="TALA Jackets Collection"
+        fetchPriority="high"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover object-center"
+      />
+    </picture>
+  );
+}
+
 function ProductImage({
   src,
   alt,
@@ -88,6 +141,7 @@ function ProductImage({
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
     />
@@ -97,6 +151,7 @@ function ProductImage({
 export default function JacketsCollectionPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [collection, setCollection] = useState<CollectionData | null>(null);
+  const [collectionLoaded, setCollectionLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -105,33 +160,16 @@ export default function JacketsCollectionPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadCollection() {
+    async function loadProducts() {
       try {
         setLoading(true);
         setError("");
 
-        const [productsData, categoriesResponse] = await Promise.all([
-          getTalaProducts(),
-          fetch("/api/categories", { cache: "no-store" }),
-        ]);
-
-        const categoriesData = categoriesResponse.ok
-          ? await categoriesResponse.json()
-          : null;
+        const productsData = await getTalaProducts();
 
         if (!active) return;
 
         setProducts(productsData);
-
-        const jacketsCategory = (
-          categoriesData?.categories ?? []
-        ).find(
-          (item: CollectionData) =>
-            item.slug?.trim().toLowerCase() === "jackets" ||
-            item.name?.trim().toLowerCase() === "jackets"
-        );
-
-        setCollection(jacketsCategory ?? null);
       } catch (err) {
         if (active) {
           setError(
@@ -145,6 +183,37 @@ export default function JacketsCollectionPage() {
       }
     }
 
+    async function loadCollection() {
+      try {
+        const response = await fetch("/api/categories", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not load collection settings.");
+        }
+
+        const data = await response.json();
+
+        if (!active) return;
+
+        const jacketsCategory = (data?.categories ?? []).find(
+          (item: CollectionData) =>
+            item.slug?.trim().toLowerCase() === "jackets" ||
+            item.name?.trim().toLowerCase() === "jackets"
+        );
+
+        setCollection(jacketsCategory ?? null);
+      } catch {
+        if (active) {
+          setCollection(null);
+        }
+      } finally {
+        if (active) setCollectionLoaded(true);
+      }
+    }
+
+    void loadProducts();
     void loadCollection();
 
     return () => {
@@ -184,23 +253,16 @@ export default function JacketsCollectionPage() {
     return result;
   }, [products, search, sort]);
 
-  const heroImage =
-    (isRealImage(collection?.image_url) && collection?.image_url) ||
-    products
-      .filter(
-        (product) =>
-          product.category?.trim().toLowerCase() === "jackets"
-      )
-      .flatMap((product) => [product.image, ...(product.images ?? [])])
-      .find((image) => isRealImage(image)) ||
-    null;
-
-  const title =
-    collection?.headline?.trim() || "THE JACKET EDIT";
+  const title = collection?.headline?.trim() || "THE JACKET EDIT";
 
   const subtitle =
     collection?.subtitle?.trim() ||
     "The finishing layer. Strong silhouettes, effortless energy, and pieces made to change the whole look.";
+
+  const overlayOpacity = Math.min(
+    100,
+    Math.max(0, Number(collection?.overlay_opacity ?? 38))
+  );
 
   return (
     <main
@@ -233,33 +295,22 @@ export default function JacketsCollectionPage() {
         className="relative isolate flex min-h-[570px] items-end overflow-hidden sm:min-h-[690px]"
         style={{ backgroundColor: THEME.stone }}
       >
-        {heroImage ? (
-          <img
-            src={heroImage}
-            alt="TALA Jackets Collection"
-            fetchPriority="high"
-            className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+        {collectionLoaded ? (
+          <HeroImage
+            desktop={collection?.image_url}
+            mobile={collection?.mobile_image_url}
           />
         ) : (
-          <div
-            className="absolute inset-0 -z-20 overflow-hidden"
-            style={{ backgroundColor: THEME.stone }}
-          >
-            <div className="absolute -right-20 -top-32 h-[500px] w-[500px] rounded-full border border-[#292923]/15" />
-            <div className="absolute -right-4 -top-16 h-[370px] w-[370px] rounded-full border border-[#292923]/15" />
-            <div className="absolute -bottom-48 left-[25%] h-[550px] w-[550px] rounded-full border border-[#292923]/15" />
-            <span className="absolute right-[8%] top-[18%] font-serif text-[180px] font-light tracking-[-0.1em] text-[#292923]/10 sm:text-[280px]">
-              T.
-            </span>
-          </div>
+          <HeroFallback />
         )}
 
         <div
           className="absolute inset-0 -z-10 bg-black"
           style={{
-            opacity: (collection?.overlay_opacity ?? 38) / 100,
+            opacity: overlayOpacity / 100,
           }}
         />
+
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/65 via-black/10 to-black/10" />
 
         <div className="mx-auto w-full max-w-[1600px] px-5 pb-14 pt-32 text-white sm:px-12 sm:pb-20 lg:px-16">
@@ -277,13 +328,15 @@ export default function JacketsCollectionPage() {
             </div>
 
             <h1 className="font-serif text-[clamp(3.8rem,10vw,9rem)] font-normal leading-[0.86] tracking-[-0.06em]">
-              {title}
+              {collectionLoaded ? title : "THE JACKET EDIT"}
               <span className="text-[#D8ED83]">.</span>
             </h1>
 
             <div className="mt-8 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
               <p className="max-w-md text-sm leading-7 text-white/85 sm:text-base">
-                {subtitle}
+                {collectionLoaded
+                  ? subtitle
+                  : "The finishing layer. Strong silhouettes, effortless energy, and pieces made to change the whole look."}
               </p>
 
               <a
