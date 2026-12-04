@@ -1,36 +1,29 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
 } from "framer-motion";
-
 import Link from "next/link";
-
-import {
-  ArrowUpRight,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 
 import HeroSlider, {
   type HeroSlide,
 } from "@/components/home/HeroSlider";
-
 import CategoryImage from "@/components/home/CategoryImage";
-
 import { useCartCount } from "@/lib/tala-cart";
 import { getTalaProducts } from "@/lib/tala-products";
 import type { Product } from "@/data/products";
 
 /* =========================================================
    TALA HOMEPAGE
-   Modern Luxury × Gen Z
-   All Collection Color Identity
+   Luxury × Gen Z
+   All Collection Lime Identity
    ========================================================= */
 
 type Category = {
@@ -48,7 +41,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* =========================================================
    TALA COLOR SYSTEM
-   Matched with All Collection
    ========================================================= */
 
 const TALA_THEME = {
@@ -58,7 +50,7 @@ const TALA_THEME = {
   ink: "#292923",
   muted: "#625B50",
   lime: "#D8ED83",
-  line: "rgba(41,41,35,0.2)",
+  line: "rgba(216,237,131,0.35)",
 };
 
 const collections = [
@@ -140,10 +132,7 @@ const PRODUCT_IMAGE_SIZES =
 const HERO_MAX_ATTEMPTS = 3;
 const HERO_REQUEST_TIMEOUT = 10000;
 
-const HERO_RETRY_DELAYS = [
-  700,
-  1500,
-];
+const HERO_RETRY_DELAYS = [700, 1500];
 
 /* =========================================================
    HOMEPAGE
@@ -166,10 +155,6 @@ export default function HomePage() {
   useEffect(() => {
     let mounted = true;
 
-    /* -----------------------------------------------------
-       PRODUCTS
-       ----------------------------------------------------- */
-
     const loadProducts = async () => {
       try {
         const productData = await getTalaProducts();
@@ -185,15 +170,9 @@ export default function HomePage() {
           error
         );
       } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       }
     };
-
-    /* -----------------------------------------------------
-       CATEGORIES
-       ----------------------------------------------------- */
 
     const loadCategories = async () => {
       try {
@@ -226,10 +205,6 @@ export default function HomePage() {
         );
       }
     };
-
-    /* -----------------------------------------------------
-       HERO — RETRY ENGINE
-       ----------------------------------------------------- */
 
     const loadHeroSlides = async () => {
       let lastError: unknown = null;
@@ -299,7 +274,6 @@ export default function HomePage() {
           );
         } catch (error) {
           if (!mounted) return;
-
           lastError = error;
         } finally {
           window.clearTimeout(timeoutId);
@@ -324,10 +298,6 @@ export default function HomePage() {
         );
       }
     };
-
-    /* -----------------------------------------------------
-       START INDEPENDENT REQUESTS
-       ----------------------------------------------------- */
 
     void loadProducts();
     void loadCategories();
@@ -384,10 +354,9 @@ export default function HomePage() {
 
   return (
     <main
-      className="overflow-hidden text-[#292923]"
+      className="overflow-hidden text-[#D8ED83]"
       style={{ backgroundColor: TALA_THEME.page }}
     >
-
       {/* HERO */}
 
       <HeroSlider
@@ -396,29 +365,29 @@ export default function HomePage() {
         onOpenMenu={() => setMenuOpen(true)}
       />
 
-      {/* INTRO — ALL COLLECTION COLORS */}
+      {/* INTRO */}
 
       <section
         id="intro"
-        className="scroll-mt-10 px-6 py-24 text-[#292923] sm:px-10 sm:py-32 md:px-16"
+        className="scroll-mt-10 px-6 py-24 text-[#D8ED83] sm:px-10 sm:py-32 md:px-16"
         style={{ backgroundColor: TALA_THEME.page }}
       >
         <div className="mx-auto grid max-w-[1450px] gap-10 md:grid-cols-2 md:items-end">
           <div>
-            <p className="mb-6 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
+            <p className="mb-6 text-[9px] font-semibold tracking-[0.3em] text-[#D8ED83]">
               THE TALA POINT OF VIEW
             </p>
 
-            <h2 className="max-w-[750px] font-serif text-5xl leading-[0.95] tracking-[-0.045em] text-[#292923] sm:text-7xl md:text-[6.2rem]">
+            <h2 className="max-w-[750px] font-serif text-5xl leading-[0.95] tracking-[-0.045em] text-[#D8ED83] sm:text-7xl md:text-[6.2rem]">
               Style has
-              <span className="block italic text-[#625B50]">
+              <span className="block italic text-[#D8ED83]">
                 no rules.
               </span>
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-7 md:items-end md:text-right">
-            <p className="max-w-[390px] text-sm leading-8 text-[#625B50]">
+            <p className="max-w-[390px] text-sm leading-8 text-[#D8ED83]/85">
               A fresh take on everyday dressing.
               Unexpected details, expressive pieces,
               and a little something that makes it yours.
@@ -426,7 +395,7 @@ export default function HomePage() {
 
             <Link
               href="/collections/all-pieces"
-              className="group inline-flex items-center gap-5 border-b border-[#292923] pb-3 text-[9px] font-semibold tracking-[0.2em] text-[#292923] transition-colors hover:border-[#D8ED83] hover:text-[#292923]"
+              className="group inline-flex items-center gap-5 border-b border-[#D8ED83] pb-3 text-[9px] font-semibold tracking-[0.2em] text-[#D8ED83] transition-colors hover:opacity-70"
             >
               GET INTO TALA
               <ArrowUpRight
@@ -438,28 +407,27 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* COLLECTIONS — ALL COLLECTION COLORS */}
+      {/* COLLECTIONS */}
 
       <section
-        className="px-4 pb-24 text-[#292923] sm:px-8 md:px-14 md:pb-32"
+        className="px-4 pb-24 text-[#D8ED83] sm:px-8 md:px-14 md:pb-32"
         style={{ backgroundColor: TALA_THEME.page }}
       >
         <div className="mx-auto max-w-[1500px]">
-
           <div className="mb-9 flex items-end justify-between px-2 sm:mb-12">
             <div>
-              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
+              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#D8ED83]">
                 FIND YOUR OWN WAY
               </p>
 
-              <h2 className="font-serif text-4xl tracking-[-0.03em] text-[#292923] sm:text-6xl">
+              <h2 className="font-serif text-4xl tracking-[-0.03em] text-[#D8ED83] sm:text-6xl">
                 The edits.
               </h2>
             </div>
 
             <Link
               href="/collections/all-pieces"
-              className="hidden items-center gap-2 text-[9px] font-semibold tracking-[0.15em] text-[#292923] transition-colors hover:text-[#625B50] sm:flex"
+              className="hidden items-center gap-2 text-[9px] font-semibold tracking-[0.15em] text-[#D8ED83] transition-opacity hover:opacity-70 sm:flex"
             >
               VIEW EVERYTHING
               <ArrowUpRight size={15} />
@@ -495,6 +463,8 @@ export default function HomePage() {
                   )}
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+
+                  {/* White overlay text is preserved for image contrast */}
 
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-8 md:p-10">
                     <div className="mb-3 flex items-center justify-between">
@@ -537,23 +507,22 @@ export default function HomePage() {
 
       {/* FEATURED PRODUCTS */}
 
-      <section className="bg-[#A99A88] px-5 py-20 text-[#292923] sm:px-10 sm:py-28 md:px-16">
+      <section className="bg-[#A99A88] px-5 py-20 text-[#D8ED83] sm:px-10 sm:py-28 md:px-16">
         <div className="mx-auto max-w-[1450px]">
-
           <div className="mb-10 flex items-end justify-between gap-4 sm:mb-14">
             <div>
-              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
+              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#D8ED83]">
                 THE LATEST OBSESSION
               </p>
 
-              <h2 className="font-serif text-4xl tracking-[-0.04em] text-[#292923] sm:text-6xl">
+              <h2 className="font-serif text-4xl tracking-[-0.04em] text-[#D8ED83] sm:text-6xl">
                 New & Noted.
               </h2>
             </div>
 
             <Link
               href="/collections/all-pieces"
-              className="group mb-1 inline-flex items-center gap-2 text-[8px] font-semibold tracking-[0.16em] text-[#292923] sm:text-[9px]"
+              className="group mb-1 inline-flex items-center gap-2 text-[8px] font-semibold tracking-[0.16em] text-[#D8ED83] sm:text-[9px]"
             >
               SHOP ALL
               <ArrowUpRight
@@ -632,16 +601,16 @@ export default function HomePage() {
 
                     <div className="flex items-start justify-between gap-2 pt-4">
                       <div>
-                        <h3 className="text-[11px] font-semibold tracking-wide text-[#292923] sm:text-sm">
+                        <h3 className="text-[11px] font-semibold tracking-wide text-[#D8ED83] sm:text-sm">
                           {product.name}
                         </h3>
 
-                        <p className="mt-1 text-[10px] text-[#625B50]">
+                        <p className="mt-1 text-[10px] text-[#D8ED83]/80">
                           {product.subtitle}
                         </p>
                       </div>
 
-                      <p className="whitespace-nowrap text-[10px] text-[#292923] sm:text-xs">
+                      <p className="whitespace-nowrap text-[10px] text-[#D8ED83] sm:text-xs">
                         {product.price.toLocaleString("en-EG")} EGP
                       </p>
                     </div>
@@ -668,11 +637,11 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="py-16 text-center">
-              <p className="font-serif text-3xl text-[#292923]">
+              <p className="font-serif text-3xl text-[#D8ED83]">
                 Something new is coming.
               </p>
 
-              <p className="mt-3 text-xs text-[#625B50]">
+              <p className="mt-3 text-xs text-[#D8ED83]/80">
                 Our next collection is on its way.
               </p>
             </div>
@@ -682,17 +651,17 @@ export default function HomePage() {
 
       {/* BRAND STATEMENT */}
 
-      <section className="relative overflow-hidden bg-[#292923] px-6 py-24 text-[#B8AA98] sm:px-12 sm:py-36">
-        <div className="pointer-events-none absolute -right-20 -top-32 h-[420px] w-[420px] rounded-full border border-white/10 sm:h-[600px] sm:w-[600px]" />
+      <section className="relative overflow-hidden bg-[#292923] px-6 py-24 text-[#D8ED83] sm:px-12 sm:py-36">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-[420px] w-[420px] rounded-full border border-[#D8ED83]/20 sm:h-[600px] sm:w-[600px]" />
 
-        <div className="pointer-events-none absolute -right-8 -top-20 h-[300px] w-[300px] rounded-full border border-white/10 sm:h-[460px] sm:w-[460px]" />
+        <div className="pointer-events-none absolute -right-8 -top-20 h-[300px] w-[300px] rounded-full border border-[#D8ED83]/20 sm:h-[460px] sm:w-[460px]" />
 
         <div className="relative mx-auto max-w-[1200px]">
           <p className="mb-8 text-[9px] font-semibold tracking-[0.35em] text-[#D8ED83]">
             MORE THAN WHAT YOU WEAR
           </p>
 
-          <h2 className="max-w-[1050px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] text-[#B8AA98] sm:text-7xl md:text-[7rem]">
+          <h2 className="max-w-[1050px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] text-[#D8ED83] sm:text-7xl md:text-[7rem]">
             Not made to fit in.
             <span className="block italic text-[#D8ED83]">
               Made to feel like you.
@@ -700,14 +669,14 @@ export default function HomePage() {
           </h2>
 
           <div className="mt-12 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-[360px] text-xs leading-7 text-white/55">
+            <p className="max-w-[360px] text-xs leading-7 text-[#D8ED83]/75">
               A little unexpected. Always considered.
               Never just another outfit.
             </p>
 
             <Link
               href="/about"
-              className="group inline-flex w-fit items-center gap-5 border-b border-white/50 pb-3 text-[9px] font-semibold tracking-[0.2em] transition hover:border-[#D8ED83] hover:text-[#D8ED83]"
+              className="group inline-flex w-fit items-center gap-5 border-b border-[#D8ED83]/70 pb-3 text-[9px] font-semibold tracking-[0.2em] text-[#D8ED83] transition hover:border-[#D8ED83] hover:opacity-70"
             >
               GET TO KNOW TALA
               <ArrowUpRight
@@ -721,29 +690,29 @@ export default function HomePage() {
 
       {/* FOOTER */}
 
-      <footer className="bg-[#B8AA98] px-6 pb-8 pt-16 text-[#292923] sm:px-10 md:px-16">
+      <footer className="bg-[#B8AA98] px-6 pb-8 pt-16 text-[#D8ED83] sm:px-10 md:px-16">
         <div className="mx-auto max-w-[1450px]">
-          <div className="grid gap-12 border-b border-[rgba(41,41,35,0.2)] pb-14 sm:grid-cols-2 md:grid-cols-4">
+          <div className="grid gap-12 border-b border-[#D8ED83]/35 pb-14 sm:grid-cols-2 md:grid-cols-4">
             <div className="sm:col-span-2">
               <Link
                 href="/"
-                className="font-serif text-5xl tracking-[0.12em]"
+                className="font-serif text-5xl tracking-[0.12em] text-[#D8ED83]"
               >
                 TALA
               </Link>
 
-              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-[#625B50]">
+              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-[#D8ED83]/80">
                 Contemporary fashion. Distinctive energy.
                 A signature of your own.
               </p>
             </div>
 
             <div>
-              <p className="mb-5 text-[9px] font-bold tracking-[0.2em]">
+              <p className="mb-5 text-[9px] font-bold tracking-[0.2em] text-[#D8ED83]">
                 EXPLORE
               </p>
 
-              <div className="flex flex-col gap-3 text-[10px] text-[#625B50]">
+              <div className="flex flex-col gap-3 text-[10px] text-[#D8ED83]/85">
                 <Link href="/collections/sets">Sets</Link>
                 <Link href="/collections/jackets">Jackets</Link>
                 <Link href="/collections/all-pieces">
@@ -753,11 +722,11 @@ export default function HomePage() {
             </div>
 
             <div>
-              <p className="mb-5 text-[9px] font-bold tracking-[0.2em]">
+              <p className="mb-5 text-[9px] font-bold tracking-[0.2em] text-[#D8ED83]">
                 TALA
               </p>
 
-              <div className="flex flex-col gap-3 text-[10px] text-[#625B50]">
+              <div className="flex flex-col gap-3 text-[10px] text-[#D8ED83]/85">
                 <Link href="/about">Our Story</Link>
                 <Link href="/contact">Contact</Link>
                 <Link href="/policies">Policies</Link>
@@ -766,7 +735,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.15em] text-[#625B50] sm:flex-row">
+          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.15em] text-[#D8ED83]/80 sm:flex-row">
             <p>
               © {new Date().getFullYear()} TALA. ALL RIGHTS RESERVED.
             </p>
@@ -798,13 +767,13 @@ export default function HomePage() {
                 duration: reducedMotion ? 0 : 0.45,
                 ease: EASE,
               }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(88%,460px)] flex-col bg-[#B8AA98] px-7 pb-8 pt-7 text-[#292923] shadow-2xl sm:px-10"
+              className="fixed inset-y-0 left-0 z-50 flex w-[min(88%,460px)] flex-col bg-[#B8AA98] px-7 pb-8 pt-7 text-[#D8ED83] shadow-2xl sm:px-10"
             >
-              <div className="flex items-center justify-between border-b border-[rgba(41,41,35,0.2)] pb-7">
+              <div className="flex items-center justify-between border-b border-[#D8ED83]/35 pb-7">
                 <Link
                   href="/"
                   onClick={() => setMenuOpen(false)}
-                  className="font-serif text-3xl tracking-[0.2em]"
+                  className="font-serif text-3xl tracking-[0.2em] text-[#D8ED83]"
                 >
                   TALA
                 </Link>
@@ -813,7 +782,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close menu"
-                  className="flex h-10 w-10 items-center justify-center border border-[rgba(41,41,35,0.2)] transition-colors hover:bg-[#292923] hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center border border-[#D8ED83]/40 text-[#D8ED83] transition-colors hover:bg-[#D8ED83] hover:text-[#292923]"
                 >
                   <X size={19} />
                 </button>
@@ -825,18 +794,18 @@ export default function HomePage() {
                     key={item.href + item.label}
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className="group flex items-center justify-between border-b border-[rgba(41,41,35,0.2)] py-5 font-serif text-2xl transition-colors hover:text-[#625B50] sm:text-3xl"
+                    className="group flex items-center justify-between border-b border-[#D8ED83]/30 py-5 font-serif text-2xl text-[#D8ED83] transition-colors hover:opacity-70 sm:text-3xl"
                   >
                     <span>{item.label}</span>
 
-                    <span className="text-[9px] font-sans tracking-widest text-[#625B50]">
+                    <span className="text-[9px] font-sans tracking-widest text-[#D8ED83]/75">
                       0{index + 1}
                     </span>
                   </Link>
                 ))}
               </nav>
 
-              <div className="flex items-center justify-between pt-8 text-[9px] tracking-[0.2em] text-[#625B50]">
+              <div className="flex items-center justify-between pt-8 text-[9px] tracking-[0.2em] text-[#D8ED83]/80">
                 <span>TALA LUXURY FASHION</span>
                 <span>EST. TALA</span>
               </div>
