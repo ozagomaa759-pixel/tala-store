@@ -1,7 +1,10 @@
 
 "use client";
 
-import Image from "next/image";
+import {
+  getImageProps,
+} from "next/image";
+
 import {
   useCallback,
   useEffect,
@@ -12,7 +15,8 @@ import { cn } from "@/lib/utils";
 
 /* =========================================================
    TALA — HERO IMAGE ENGINE
-   Responsive image rendering
+   Responsive optimized image delivery
+   Mobile and desktop art direction
    Progressive visual reveal
    Graceful fallback handling
    ========================================================= */
@@ -47,6 +51,11 @@ type HeroFallbackProps = {
 
 const HERO_IMAGE_SIZES = "100vw";
 const HERO_IMAGE_QUALITY = 82;
+
+const HERO_IMAGE_WIDTH = 1920;
+const HERO_IMAGE_HEIGHT = 1280;
+
+const MOBILE_BREAKPOINT = "(max-width: 767px)";
 
 const HERO_BACKGROUND =
   "bg-[radial-gradient(ellipse_at_72%_24%,#777064_0%,#403B35_48%,#24221F_100%)]";
@@ -180,6 +189,7 @@ export default function HeroImage({
 
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [mobileFailed, setMobileFailed] = useState(false);
 
   /* -------------------------------------------------------
      SOURCE CHANGE RESET
@@ -188,7 +198,39 @@ export default function HeroImage({
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
+    setMobileFailed(false);
   }, [imageSrc, mobileImageSrc]);
+
+  /* -------------------------------------------------------
+     OPTIMIZED DESKTOP IMAGE
+     ------------------------------------------------------- */
+
+  const desktopImageProps = imageSrc
+    ? getImageProps({
+        src: imageSrc,
+        alt,
+        width: HERO_IMAGE_WIDTH,
+        height: HERO_IMAGE_HEIGHT,
+        quality: HERO_IMAGE_QUALITY,
+        sizes: HERO_IMAGE_SIZES,
+      }).props
+    : null;
+
+  /* -------------------------------------------------------
+     OPTIMIZED MOBILE IMAGE
+     ------------------------------------------------------- */
+
+  const mobileImageProps =
+    mobileImageSrc && !mobileFailed
+      ? getImageProps({
+          src: mobileImageSrc,
+          alt,
+          width: HERO_IMAGE_WIDTH,
+          height: HERO_IMAGE_HEIGHT,
+          quality: HERO_IMAGE_QUALITY,
+          sizes: HERO_IMAGE_SIZES,
+        }).props
+      : null;
 
   /* -------------------------------------------------------
      LOAD HANDLER
@@ -206,17 +248,40 @@ export default function HeroImage({
      ------------------------------------------------------- */
 
   const handleError = useCallback(() => {
+    const isMobile =
+      typeof window !== "undefined" &&
+      window.matchMedia(MOBILE_BREAKPOINT).matches;
+
+    /*
+      If the mobile campaign image fails,
+      retry automatically with the desktop image.
+    */
+
+    if (
+      isMobile &&
+      mobileImageSrc &&
+      !mobileFailed
+    ) {
+      setMobileFailed(true);
+      setLoaded(false);
+      return;
+    }
+
     setFailed(true);
     setLoaded(false);
 
     onError?.();
-  }, [onError]);
+  }, [
+    mobileImageSrc,
+    mobileFailed,
+    onError,
+  ]);
 
   /* -------------------------------------------------------
      FALLBACK CONDITION
      ------------------------------------------------------- */
 
-  if (!imageSrc || failed) {
+  if (!imageSrc || failed || !desktopImageProps) {
     return (
       <HeroFallback
         alt={alt}
@@ -240,9 +305,7 @@ export default function HeroImage({
         className
       )}
     >
-      {/* -------------------------------------------------
-          BACKGROUND WHILE IMAGE LOADS
-         ------------------------------------------------- */}
+      {/* BACKGROUND WHILE IMAGE LOADS */}
 
       <div
         aria-hidden="true"
@@ -252,9 +315,7 @@ export default function HeroImage({
         )}
       />
 
-      {/* -------------------------------------------------
-          MOBILE / DESKTOP IMAGE SOURCE
-         ------------------------------------------------- */}
+      {/* RESPONSIVE OPTIMIZED IMAGE */}
 
       <picture
         className="
@@ -262,25 +323,26 @@ export default function HeroImage({
           block h-full w-full
         "
       >
-        {mobileImageSrc && (
+        {mobileImageProps?.srcSet && (
           <source
-            media="(max-width: 767px)"
-            srcSet={mobileImageSrc}
+            media={MOBILE_BREAKPOINT}
+            srcSet={mobileImageProps.srcSet}
+            sizes={mobileImageProps.sizes}
           />
         )}
 
-        <Image
-          src={imageSrc}
+        <img
+          {...desktopImageProps}
           alt={alt}
-          fill
-          priority={priority}
+          loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
-          sizes={HERO_IMAGE_SIZES}
-          quality={HERO_IMAGE_QUALITY}
+          decoding="async"
           draggable={false}
           onLoad={handleLoad}
           onError={handleError}
           className={cn(
+            "absolute inset-0",
+            "h-full w-full",
             "object-cover object-center",
             "transition-[opacity,transform]",
             "duration-700 ease-out",
@@ -292,9 +354,7 @@ export default function HeroImage({
         />
       </picture>
 
-      {/* -------------------------------------------------
-          REFINED LOADING INDICATOR
-         ------------------------------------------------- */}
+      {/* REFINED IMAGE LOADING INDICATOR */}
 
       {!loaded && (
         <div
@@ -340,9 +400,7 @@ export default function HeroImage({
         </div>
       )}
 
-      {/* -------------------------------------------------
-          SUBTLE IMAGE FINISH
-         ------------------------------------------------- */}
+      {/* SUBTLE IMAGE FINISH */}
 
       <div
         aria-hidden="true"
