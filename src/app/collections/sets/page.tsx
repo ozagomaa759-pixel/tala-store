@@ -50,7 +50,8 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
-function isRealImage(src?: string | null) {
+// التحقق من الصورة وإخبار TypeScript أنها string عند نجاح الفحص
+function isRealImage(src?: string | null): src is string {
   if (!src || typeof src !== "string") return false;
 
   const value = src.trim().toLowerCase();
@@ -152,7 +153,7 @@ function HeroImage({
       )}
 
       <img
-        src={desktopImage ?? undefined}
+        src={desktopImage}
         alt="TALA Sets Collection"
         fetchPriority="high"
         loading="eager"
@@ -277,11 +278,11 @@ export default function SetsCollectionPage() {
   }, [sets, search, sort]);
 
   const heroImage = isRealImage(collection?.image_url)
-    ? collection?.image_url
+    ? collection.image_url
     : null;
 
   const mobileHeroImage = isRealImage(collection?.mobile_image_url)
-    ? collection?.mobile_image_url
+    ? collection.mobile_image_url
     : null;
 
   const title =
