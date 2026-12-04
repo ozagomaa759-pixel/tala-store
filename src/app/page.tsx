@@ -314,8 +314,7 @@ export default function HomePage() {
   const featuredProducts = [...products]
     .sort(
       (first, second) =>
-        Number(second.isFeatured) -
-        Number(first.isFeatured)
+        Number(second.isFeatured) - Number(first.isFeatured)
     )
     .slice(0, 4);
 
@@ -723,7 +722,7 @@ export default function HomePage() {
                 TALA
               </Link>
 
-              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-[#D8ED83]/80">
+              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-white">
                 Contemporary fashion. Distinctive energy.
                 A signature of your own.
               </p>
