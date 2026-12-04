@@ -420,7 +420,7 @@ export default function HomePage() {
               </p>
 
               <h2 className="font-serif text-4xl tracking-[-0.03em] text-[#D8ED83] sm:text-6xl">
-                The edits.
+                The Luxury.
               </h2>
             </div>
 
@@ -494,12 +494,35 @@ export default function HomePage() {
             })}
           </div>
 
+          {/* ALL COLLECTION LIME BAR */}
+
           <Link
             href="/collections/all-pieces"
-            className="mt-4 flex min-h-14 items-center justify-between bg-[#D8ED83] px-5 text-[9px] font-bold tracking-[0.18em] text-[#292923] transition-colors hover:bg-[#C9E16D] sm:px-8"
+            aria-label="Explore all TALA collections"
+            className="mt-4 flex min-h-[72px] w-full items-center justify-between bg-[#D8ED83] px-6 py-5 text-[#292923] transition-colors duration-300 hover:bg-[#C9E16D] sm:px-8"
+            style={{
+              backgroundColor: "#D8ED83",
+              color: "#292923",
+              opacity: 1,
+            }}
           >
-            ALL COLLECTION
-            <ArrowUpRight size={18} />
+            <span
+              className="relative z-10 block text-[11px] font-bold uppercase tracking-[0.22em] text-[#292923]"
+              style={{
+                color: "#292923",
+                opacity: 1,
+                visibility: "visible",
+              }}
+            >
+              ALL COLLECTION
+            </span>
+
+            <ArrowUpRight
+              size={20}
+              strokeWidth={1.8}
+              className="shrink-0 text-[#292923]"
+              style={{ color: "#292923", opacity: 1 }}
+            />
           </Link>
         </div>
       </section>
