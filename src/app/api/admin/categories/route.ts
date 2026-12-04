@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshTalaCategoriesCache } from "@/lib/tala-cache";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -121,7 +122,9 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (duplicate) {
-      return errorResponse("A category with this name or slug already exists.");
+      return errorResponse(
+        "A category with this name or slug already exists."
+      );
     }
 
     const category = {
@@ -154,6 +157,8 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return errorResponse(error.message, 400);
+
+    refreshTalaCategoriesCache();
 
     return NextResponse.json(
       { success: true, category: data },
@@ -326,6 +331,8 @@ export async function PATCH(request: NextRequest) {
 
     if (error) return errorResponse(error.message, 400);
 
+    refreshTalaCategoriesCache();
+
     return NextResponse.json({
       success: true,
       category: data,
@@ -382,6 +389,8 @@ export async function DELETE(request: NextRequest) {
       .eq("id", id);
 
     if (error) return errorResponse(error.message, 400);
+
+    refreshTalaCategoriesCache();
 
     return NextResponse.json({
       success: true,
