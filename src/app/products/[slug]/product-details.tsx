@@ -39,7 +39,21 @@ type Variant = {
   is_active: boolean;
 };
 
-const THEME = {
+type ProductColorTheme = {
+  page: string;
+  surface: string;
+  surfaceDark: string;
+  ink: string;
+  muted: string;
+  lime: string;
+  border: string;
+  cream: string;
+  status: string;
+  onDark: string;
+  mutedStrong: string;
+};
+
+const BASE_THEME: ProductColorTheme = {
   page: "#B8AA98",
   surface: "#A99A88",
   surfaceDark: "#998A78",
@@ -48,6 +62,180 @@ const THEME = {
   lime: "#D8ED83",
   border: "rgba(41,39,35,0.24)",
   cream: "#E5D9C9",
+  status: "#59633D",
+  onDark: "#F0E7D9",
+  mutedStrong: "#514A40",
+};
+
+function getProductColorTheme(
+  color?: string | null,
+  colorCode?: string | null
+): ProductColorTheme {
+  const name = (color ?? "").trim().toLowerCase();
+  let hex = (colorCode ?? "").trim();
+
+  if (/^#[0-9a-f]{3}$/i.test(hex)) {
+    hex = "#" + hex.slice(1).split("").map((v) => v + v).join("");
+  }
+
+  let hue = -1;
+  let saturation = 0;
+  let lightness = 0;
+
+  if (/^#[0-9a-f]{6}$/i.test(hex)) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+
+    lightness = (max + min) / 2;
+
+    if (d > 0) {
+      saturation = d / (1 - Math.abs(2 * lightness - 1));
+
+      if (max === r) hue = 60 * (((g - b) / d) % 6);
+      else if (max === g) hue = 60 * ((b - r) / d + 2);
+      else hue = 60 * ((r - g) / d + 4);
+
+      if (hue < 0) hue += 360;
+    }
+  }
+
+  const red =
+    /red|burgundy|wine|maroon|crimson|نبيتي|احمر|أحمر|خمري/.test(name) ||
+    ((hue >= 345 || hue <= 18) && saturation > 0.28);
+
+  const orange =
+    /orange|rust|terracotta|برتقالي|طوبي/.test(name) ||
+    (hue > 18 && hue < 43 && saturation > 0.28);
+
+  const yellow =
+    /yellow|mustard|gold|أصفر|اصفر|مستردة/.test(name) ||
+    (hue >= 43 && hue < 70 && saturation > 0.25);
+
+  const green =
+    /green|olive|sage|mint|khaki|اخضر|أخضر|زيتي|ساج/.test(name) ||
+    (hue >= 70 && hue <= 165 && saturation > 0.2);
+
+  const cyan =
+    /cyan|turquoise|teal|تركواز|فيروزي/.test(name) ||
+    (hue > 165 && hue < 195 && saturation > 0.2);
+
+  const blue =
+    /blue|navy|ازرق|أزرق|كحلي/.test(name) ||
+    (hue >= 195 && hue <= 255 && saturation > 0.2);
+
+  const purple =
+    /purple|violet|lavender|موف|بنفسجي|ليلكي/.test(name) ||
+    (hue > 255 && hue < 295 && saturation > 0.2);
+
+  const pink =
+    /pink|rose|fuchsia|وردي|بينك/.test(name) ||
+    (hue >= 295 && hue < 345 && saturation > 0.2);
+
+  const black =
+    /black|charcoal|اسود|أسود/.test(name) ||
+    (saturation < 0.18 && lightness > 0 && lightness < 0.2);
+
+  const white =
+    /white|ivory|cream|off.?white|أبيض|ابيض|كريمي/.test(name) ||
+    (saturation < 0.12 && lightness > 0.88);
+
+  const brown =
+    /brown|chocolate|camel|tan|بني|جملي/.test(name) ||
+    (hue >= 15 && hue < 48 && saturation > 0.2 && lightness < 0.58);
+
+  if (red) return {
+    page: "#B69A94", surface: "#A98780", surfaceDark: "#89665F",
+    ink: "#2C201E", muted: "#624A45", lime: "#F0C2B5",
+    border: "rgba(44,32,30,.24)", cream: "#F1DED7",
+    status: "#75433C", onDark: "#F7E8E1", mutedStrong: "#59413C",
+  };
+
+  if (orange) return {
+    page: "#BBA28F", surface: "#A98A72", surfaceDark: "#896B55",
+    ink: "#30251D", muted: "#66503F", lime: "#F2D1B1",
+    border: "rgba(48,37,29,.24)", cream: "#F3E4D4",
+    status: "#795137", onDark: "#F8EDE2", mutedStrong: "#574332",
+  };
+
+  if (yellow) return {
+    page: "#B9B091", surface: "#A69B75", surfaceDark: "#877B58",
+    ink: "#302D20", muted: "#625B3F", lime: "#F0E4B5",
+    border: "rgba(48,45,32,.24)", cream: "#F1ECD9",
+    status: "#655B32", onDark: "#F8F3E3", mutedStrong: "#514B36",
+  };
+
+  if (green) return {
+    page: "#AAB6A0", surface: "#94A28A", surfaceDark: "#78866F",
+    ink: "#22291F", muted: "#4F5C49", lime: "#DCEBBE",
+    border: "rgba(34,41,31,.24)", cream: "#E7EBDD",
+    status: "#43583D", onDark: "#F0F3E9", mutedStrong: "#414B3B",
+  };
+
+  if (cyan) return {
+    page: "#A5B9B4", surface: "#8FA8A1", surfaceDark: "#6F8C84",
+    ink: "#202C29", muted: "#4C625C", lime: "#D5EAE2",
+    border: "rgba(32,44,41,.24)", cream: "#E5EFEB",
+    status: "#3F665D", onDark: "#F0F6F3", mutedStrong: "#3F554F",
+  };
+
+  if (blue) return {
+    page: "#A7B4C0", surface: "#91A2B1", surfaceDark: "#718493",
+    ink: "#202A33", muted: "#4C5C69", lime: "#D8E8F3",
+    border: "rgba(32,42,51,.24)", cream: "#E7EEF3",
+    status: "#3D596B", onDark: "#F0F5F8", mutedStrong: "#3F4E5A",
+  };
+
+  if (purple) return {
+    page: "#B0A5B8", surface: "#998BA4", surfaceDark: "#796B85",
+    ink: "#29232F", muted: "#5B5064", lime: "#E6D9F0",
+    border: "rgba(41,35,47,.24)", cream: "#EEE8F2",
+    status: "#655071", onDark: "#F5F0F8", mutedStrong: "#4E4556",
+  };
+
+  if (pink) return {
+    page: "#BCA2A8", surface: "#AA8993", surfaceDark: "#896A75",
+    ink: "#302329", muted: "#664D56", lime: "#F1D6DE",
+    border: "rgba(48,35,41,.24)", cream: "#F4E7EA",
+    status: "#794B5A", onDark: "#FAF0F3", mutedStrong: "#57424A",
+  };
+
+  if (black) return {
+    page: "#77736D", surface: "#625E59", surfaceDark: "#494641",
+    ink: "#1D1C19", muted: "#393732", lime: "#E7DDBF",
+    border: "rgba(29,28,25,.28)", cream: "#E7DFD0",
+    status: "#D5D9B5", onDark: "#F5F0E5", mutedStrong: "#39352F",
+  };
+
+  if (white) return {
+    page: "#D1C9BB", surface: "#BDB3A4", surfaceDark: "#A69B8B",
+    ink: "#292923", muted: "#625B50", lime: "#E8E0C8",
+    border: "rgba(41,39,35,.2)", cream: "#F2EEE5",
+    status: "#59633D", onDark: "#F8F5EE", mutedStrong: "#514A40",
+  };
+
+  if (brown) return {
+    page: "#B5A18D", surface: "#A28A73", surfaceDark: "#806B58",
+    ink: "#2B241D", muted: "#625143", lime: "#E8D1A8",
+    border: "rgba(43,36,29,.24)", cream: "#F0E3D0",
+    status: "#5D573A", onDark: "#F5EBDD", mutedStrong: "#514333",
+  };
+
+  return BASE_THEME;
+}
+
+const THEME = {
+  page: "var(--tala-page)",
+  surface: "var(--tala-surface)",
+  surfaceDark: "var(--tala-surface-dark)",
+  ink: "var(--tala-ink)",
+  muted: "var(--tala-muted)",
+  lime: "var(--tala-accent)",
+  border: "var(--tala-border)",
+  cream: "var(--tala-cream)",
 };
 
 const priceFormat = new Intl.NumberFormat("en-EG", {
@@ -142,6 +330,15 @@ export default function ProductDetails({
   }, [isAdded]);
 
   const selectedColor = selectedVariant?.color ?? null;
+
+  const activeTheme = useMemo(
+    () =>
+      getProductColorTheme(
+        selectedVariant?.color,
+        selectedVariant?.color_code
+      ),
+    [selectedVariant?.color, selectedVariant?.color_code]
+  );
 
   const selectedColorImages = useMemo(
     () =>
@@ -399,19 +596,33 @@ export default function ProductDetails({
 
   return (
     <main
-      className="min-h-screen bg-[#B8AA98] text-[#292923]"
-      style={{ backgroundColor: THEME.page }}
+      className="min-h-screen bg-[var(--tala-page)] text-[var(--tala-ink)] transition-colors duration-500"
+      style={{
+        backgroundColor: activeTheme.page,
+        color: activeTheme.ink,
+        "--tala-page": activeTheme.page,
+        "--tala-surface": activeTheme.surface,
+        "--tala-surface-dark": activeTheme.surfaceDark,
+        "--tala-ink": activeTheme.ink,
+        "--tala-muted": activeTheme.muted,
+        "--tala-accent": activeTheme.lime,
+        "--tala-cream": activeTheme.cream,
+        "--tala-status": activeTheme.status,
+        "--tala-on-dark": activeTheme.onDark,
+        "--tala-muted-strong": activeTheme.mutedStrong,
+        "--tala-border": activeTheme.border,
+      } as React.CSSProperties}
     >
       {/* Announcement */}
-      <div className="bg-[#292923] px-4 py-2.5 text-center text-[9px] font-semibold tracking-[0.25em] text-[#D8ED83]">
+      <div className="bg-[#292923] px-4 py-2.5 text-center text-[9px] font-semibold tracking-[0.25em] text-[var(--tala-accent)]">
         TALA LUXURY FASHION — A NEW WAY TO FEEL ELEGANT
       </div>
 
       {/* Header */}
-      <header className="relative flex h-[76px] items-center justify-between border-b border-[#292923]/20 px-5 sm:px-10">
+      <header className="relative flex h-[76px] items-center justify-between border-b border-[var(--tala-border)] px-5 sm:px-10">
         <Link
           href="/collections"
-          className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#625B50] transition hover:text-[#292923]"
+          className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--tala-muted)] transition hover:text-[var(--tala-ink)]"
         >
           <ArrowLeft size={15} strokeWidth={1.3} />
           Collections
@@ -419,7 +630,7 @@ export default function ProductDetails({
 
         <Link
           href="/"
-          className="absolute left-1/2 -translate-x-1/2 font-serif text-2xl tracking-[0.4em] text-[#292923]"
+          className="absolute left-1/2 -translate-x-1/2 font-serif text-2xl tracking-[0.4em] text-[var(--tala-ink)]"
         >
           TALA
         </Link>
@@ -427,12 +638,12 @@ export default function ProductDetails({
         <Link
           href="/cart"
           aria-label={`Shopping bag, ${cartCount} items`}
-          className="relative flex h-11 w-11 items-center justify-center text-[#292923] transition hover:text-[#59633D]"
+          className="relative flex h-11 w-11 items-center justify-center text-[var(--tala-ink)] transition hover:text-[var(--tala-status)]"
         >
           <ShoppingBag size={21} strokeWidth={1.3} />
 
           {cartCount > 0 && (
-            <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#D8ED83] px-1 text-[9px] font-bold leading-none text-[#292923] shadow-sm">
+            <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--tala-accent)] px-1 text-[9px] font-bold leading-none text-[var(--tala-ink)] shadow-sm">
               {cartCount > 99 ? "99+" : cartCount}
             </span>
           )}
@@ -440,19 +651,19 @@ export default function ProductDetails({
       </header>
 
       {/* Breadcrumb */}
-      <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-5 py-5 text-[9px] uppercase tracking-[0.15em] text-[#625B50] sm:px-10">
-        <Link href="/" className="transition hover:text-[#292923]">
+      <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-5 py-5 text-[9px] uppercase tracking-[0.15em] text-[var(--tala-muted)] sm:px-10">
+        <Link href="/" className="transition hover:text-[var(--tala-ink)]">
           Home
         </Link>
         <ChevronRight size={12} />
         <Link
           href="/collections"
-          className="transition hover:text-[#292923]"
+          className="transition hover:text-[var(--tala-ink)]"
         >
           Collections
         </Link>
         <ChevronRight size={12} />
-        <span className="max-w-[150px] truncate text-[#292923]">
+        <span className="max-w-[150px] truncate text-[var(--tala-ink)]">
           {product.name}
         </span>
       </div>
@@ -463,7 +674,7 @@ export default function ProductDetails({
           {/* Gallery */}
           <div className="min-w-0">
             <div
-              className="group relative overflow-hidden bg-[#A99A88]"
+              className="group relative overflow-hidden bg-[var(--tala-surface)]"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
@@ -481,12 +692,12 @@ export default function ProductDetails({
                     className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-[1.015]"
                   />
 
-                  <span className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-[#D8ED83] text-[#292923] shadow-sm transition group-hover:bg-[#292923] group-hover:text-[#D8ED83]">
+                  <span className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--tala-accent)] text-[var(--tala-ink)] shadow-sm transition group-hover:bg-[#292923] group-hover:text-[var(--tala-accent)]">
                     <ZoomIn size={17} strokeWidth={1.4} />
                   </span>
                 </button>
               ) : (
-                <div className="flex aspect-[4/5] flex-col items-center justify-center gap-3 bg-[#A99A88] text-[#292923]/60">
+                <div className="flex aspect-[4/5] flex-col items-center justify-center gap-3 bg-[var(--tala-surface)] text-[var(--tala-ink)]/60">
                   <ImageIcon size={28} strokeWidth={1} />
                   <span className="text-[9px] uppercase tracking-[0.2em]">
                     Image coming soon
@@ -513,7 +724,7 @@ export default function ProductDetails({
                     type="button"
                     onClick={showPreviousImage}
                     aria-label="Previous product image"
-                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#292923]/80 text-[#D8ED83] opacity-100 transition hover:bg-[#D8ED83] hover:text-[#292923] sm:left-5 sm:opacity-0 sm:group-hover:opacity-100"
+                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#292923]/80 text-[var(--tala-accent)] opacity-100 transition hover:bg-[var(--tala-accent)] hover:text-[var(--tala-ink)] sm:left-5 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <ArrowLeft size={17} />
                   </button>
@@ -522,7 +733,7 @@ export default function ProductDetails({
                     type="button"
                     onClick={showNextImage}
                     aria-label="Next product image"
-                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#292923]/80 text-[#D8ED83] opacity-100 transition hover:bg-[#D8ED83] hover:text-[#292923] sm:right-5 sm:opacity-0 sm:group-hover:opacity-100"
+                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#292923]/80 text-[var(--tala-accent)] opacity-100 transition hover:bg-[var(--tala-accent)] hover:text-[var(--tala-ink)] sm:right-5 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <ArrowRight size={17} />
                   </button>
@@ -550,7 +761,7 @@ export default function ProductDetails({
                       className="relative overflow-hidden border transition duration-300"
                       style={{
                         borderColor: isActive
-                          ? THEME.ink
+                          ? activeTheme.ink
                           : "transparent",
                         opacity: isActive ? 1 : 0.65,
                       }}
@@ -561,7 +772,7 @@ export default function ProductDetails({
                         className="aspect-[4/5] w-full object-cover transition duration-500 hover:scale-105"
                       />
                       {isActive && (
-                        <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#D8ED83]" />
+                        <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[var(--tala-accent)]" />
                       )}
                     </button>
                   );
@@ -569,7 +780,7 @@ export default function ProductDetails({
               </div>
             )}
 
-            <div className="mt-4 flex items-center justify-between text-[9px] font-medium uppercase tracking-[0.16em] text-[#625B50]">
+            <div className="mt-4 flex items-center justify-between text-[9px] font-medium uppercase tracking-[0.16em] text-[var(--tala-muted)]">
               <span>
                 {galleryImages.length > 0
                   ? `${galleryImages.length} product view${galleryImages.length === 1 ? "" : "s"}`
@@ -580,7 +791,7 @@ export default function ProductDetails({
                 <button
                   type="button"
                   onClick={openGallery}
-                  className="flex items-center gap-2 transition hover:text-[#292923]"
+                  className="flex items-center gap-2 transition hover:text-[var(--tala-ink)]"
                 >
                   <ZoomIn size={13} />
                   View gallery
@@ -591,38 +802,38 @@ export default function ProductDetails({
 
           {/* Product information */}
           <div className="lg:sticky lg:top-10">
-            <div className="border-b border-[#292923]/25 pb-7">
-              <p className="mb-5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.35em] text-[#59633D]">
-                <span className="h-px w-7 bg-[#59633D]" />
+            <div className="border-b border-[var(--tala-border)] pb-7">
+              <p className="mb-5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.35em] text-[var(--tala-status)]">
+                <span className="h-px w-7 bg-[var(--tala-status)]" />
                 TALA LUXURY FASHION
               </p>
 
-              <h1 className="font-serif text-3xl font-normal leading-tight tracking-[-0.035em] text-[#292923] sm:text-4xl lg:text-5xl">
+              <h1 className="font-serif text-3xl font-normal leading-tight tracking-[-0.035em] text-[var(--tala-ink)] sm:text-4xl lg:text-5xl">
                 {product.name}
               </h1>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <span className="text-lg font-semibold tracking-wide text-[#292923]">
+                <span className="text-lg font-semibold tracking-wide text-[var(--tala-ink)]">
                   {formatPrice(currentPrice)}
                 </span>
 
                 {product.compare_at_price &&
                   product.compare_at_price > currentPrice && (
-                    <span className="text-sm text-[#625B50] line-through">
+                    <span className="text-sm text-[var(--tala-muted)] line-through">
                       {formatPrice(product.compare_at_price)}
                     </span>
                   )}
               </div>
 
               {product.description && (
-                <p className="mt-7 whitespace-pre-line text-sm leading-8 text-[#514A40]">
+                <p className="mt-7 whitespace-pre-line text-sm leading-8 text-[var(--tala-muted-strong)]">
                   {product.description}
                 </p>
               )}
             </div>
 
             {productUnavailable ? (
-              <div className="mt-8 border border-[#292923]/25 bg-[#A99A88] p-5 text-sm text-[#292923]">
+              <div className="mt-8 border border-[var(--tala-border)] bg-[var(--tala-surface)] p-5 text-sm text-[var(--tala-ink)]">
                 This product is currently unavailable.
               </div>
             ) : (
@@ -634,7 +845,7 @@ export default function ProductDetails({
                       <h2 className="text-[10px] font-bold uppercase tracking-[0.2em]">
                         Select Color
                       </h2>
-                      <span className="text-xs text-[#59633D]">
+                      <span className="text-xs text-[var(--tala-status)]">
                         {selectedVariant?.color ?? ""}
                       </span>
                     </div>
@@ -676,12 +887,12 @@ export default function ProductDetails({
                             className="flex items-center gap-2 rounded-full border px-3 py-2 text-xs transition-all duration-300"
                             style={{
                               borderColor: selected
-                                ? THEME.ink
+                                ? activeTheme.ink
                                 : "rgba(41,39,35,0.25)",
                               backgroundColor: selected
-                                ? "#D8ED83"
-                                : "#A99A88",
-                              color: THEME.ink,
+                                ? activeTheme.lime
+                                : activeTheme.surface,
+                              color: activeTheme.ink,
                             }}
                           >
                             <span
@@ -690,7 +901,7 @@ export default function ProductDetails({
                             />
                             <span>{color}</span>
                             {soldOut && (
-                              <span className="text-[9px] text-[#783F35]">
+                              <span className="text-[9px] text-[var(--tala-status)]">
                                 Sold out
                               </span>
                             )}
@@ -708,7 +919,7 @@ export default function ProductDetails({
                       <h2 className="text-[10px] font-bold uppercase tracking-[0.2em]">
                         Select Size
                       </h2>
-                      <span className="text-[9px] uppercase tracking-[0.12em] text-[#625B50]">
+                      <span className="text-[9px] uppercase tracking-[0.12em] text-[var(--tala-muted)]">
                         Choose your fit
                       </span>
                     </div>
@@ -745,14 +956,14 @@ export default function ProductDetails({
                             className="relative min-w-[58px] border px-4 py-3 text-[11px] font-semibold tracking-wide transition-all duration-300"
                             style={{
                               borderColor: selected
-                                ? THEME.ink
+                                ? activeTheme.ink
                                 : "rgba(41,39,35,0.3)",
                               backgroundColor: selected
-                                ? THEME.ink
-                                : "#A99A88",
+                                ? activeTheme.ink
+                                : activeTheme.surface,
                               color: selected
-                                ? THEME.lime
-                                : THEME.ink,
+                                ? activeTheme.lime
+                                : activeTheme.ink,
                               opacity: soldOut ? 0.55 : 1,
                             }}
                           >
@@ -771,12 +982,12 @@ export default function ProductDetails({
                 {/* Stock */}
                 <div className="mt-7 min-h-5">
                   {selectedOptionUnavailable ? (
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#783F35]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--tala-status)]">
                       This option is currently sold out
                     </p>
                   ) : (
-                    <p className="flex items-center gap-2 text-[10px] tracking-wide text-[#59633D]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#59633D]" />
+                    <p className="flex items-center gap-2 text-[10px] tracking-wide text-[var(--tala-status)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--tala-status)]" />
                       Available for purchase
                     </p>
                   )}
@@ -788,7 +999,7 @@ export default function ProductDetails({
                     Quantity
                   </h2>
 
-                  <div className="flex h-12 w-[145px] items-center justify-between border border-[#292923]/30 bg-[#A99A88]">
+                  <div className="flex h-12 w-[145px] items-center justify-between border border-[var(--tala-border)] bg-[var(--tala-surface)]">
                     <button
                       type="button"
                       aria-label="Decrease quantity"
@@ -798,7 +1009,7 @@ export default function ProductDetails({
                           Math.max(1, current - 1)
                         )
                       }
-                      className="flex h-full w-11 items-center justify-center text-[#292923] transition hover:bg-[#D8ED83] disabled:opacity-30"
+                      className="flex h-full w-11 items-center justify-center text-[var(--tala-ink)] transition hover:bg-[var(--tala-accent)] disabled:opacity-30"
                     >
                       <Minus size={14} />
                     </button>
@@ -820,7 +1031,7 @@ export default function ProductDetails({
                           Math.min(availableStock, 10, current + 1)
                         )
                       }
-                      className="flex h-full w-11 items-center justify-center text-[#292923] transition hover:bg-[#D8ED83] disabled:opacity-30"
+                      className="flex h-full w-11 items-center justify-center text-[var(--tala-ink)] transition hover:bg-[var(--tala-accent)] disabled:opacity-30"
                     >
                       <Plus size={14} />
                     </button>
@@ -832,7 +1043,7 @@ export default function ProductDetails({
                   type="button"
                   onClick={addProductToCart}
                   disabled={selectedOptionUnavailable}
-                  className="mt-8 flex min-h-[58px] w-full items-center justify-center gap-3 bg-[#292923] px-6 text-[10px] font-bold uppercase tracking-[0.22em] text-[#D8ED83] transition-all duration-300 hover:bg-[#D8ED83] hover:text-[#292923] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-8 flex min-h-[58px] w-full items-center justify-center gap-3 bg-[#292923] px-6 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--tala-accent)] transition-all duration-300 hover:bg-[var(--tala-accent)] hover:text-[var(--tala-ink)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {selectedOptionUnavailable ? (
                     "Sold Out"
@@ -856,7 +1067,7 @@ export default function ProductDetails({
                       message.includes("unavailable") ||
                       message.includes("sold out") ||
                       message.includes("Only")
-                        ? "text-[#783F35]"
+                        ? "text-[var(--tala-status)]"
                         : "text-[#465638]"
                     }`}
                     role="status"
@@ -869,32 +1080,32 @@ export default function ProductDetails({
             )}
 
             {/* Details */}
-            <div className="mt-9 border-t border-[#292923]/25">
-              <div className="flex items-center justify-between border-b border-[#292923]/20 py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#514A40]">
+            <div className="mt-9 border-t border-[var(--tala-border)]">
+              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
                   TALA Quality
                 </span>
-                <span className="font-serif text-sm text-[#59633D]">
+                <span className="font-serif text-sm text-[var(--tala-status)]">
                   Thoughtfully selected
                 </span>
               </div>
 
-              <div className="flex items-center justify-between border-b border-[#292923]/20 py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#514A40]">
+              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
                   Payment
                 </span>
-                <span className="text-[10px] text-[#514A40]">
+                <span className="text-[10px] text-[var(--tala-muted-strong)]">
                   Cash on Delivery
                 </span>
               </div>
 
               <div className="flex items-center justify-between py-5">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#514A40]">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
                   Need assistance?
                 </span>
                 <Link
                   href="/contact"
-                  className="flex items-center gap-2 text-[10px] text-[#514A40] transition hover:text-[#292923]"
+                  className="flex items-center gap-2 text-[10px] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
                 >
                   Contact TALA
                   <ArrowRight size={13} />
@@ -904,7 +1115,7 @@ export default function ProductDetails({
 
             <Link
               href="/collections"
-              className="mt-7 inline-flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#625B50] transition hover:text-[#292923]"
+              className="mt-7 inline-flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--tala-muted)] transition hover:text-[var(--tala-ink)]"
             >
               <ArrowLeft size={14} />
               Continue exploring
@@ -1014,15 +1225,15 @@ export default function ProductDetails({
       )}
 
       {/* Footer */}
-      <footer className="border-t border-[#292923]/25 bg-[#A99A88] px-5 py-10 text-center">
+      <footer className="border-t border-[var(--tala-border)] bg-[var(--tala-surface)] px-5 py-10 text-center">
         <Link
           href="/"
-          className="font-serif text-2xl tracking-[0.38em] text-[#292923]"
+          className="font-serif text-2xl tracking-[0.38em] text-[var(--tala-ink)]"
         >
           TALA
         </Link>
 
-        <p className="mt-3 text-[9px] font-semibold tracking-[0.28em] text-[#625B50]">
+        <p className="mt-3 text-[9px] font-semibold tracking-[0.28em] text-[var(--tala-muted)]">
           TALA LUXURY FASHION
         </p>
 
@@ -1030,7 +1241,179 @@ export default function ProductDetails({
 
         <Link
           href="/collections"
-          className="mt-6 inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#514A40] transition hover:text-[#292923]"
+          className="mt-6 inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
+        >
+          Discover more pieces
+          <ArrowRight size={13} />
+        </Link>
+      </footer>
+    </main>
+  );
+}
+
+            {/* Details */}
+            <div className="mt-9 border-t border-[var(--tala-border)]">
+              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
+                  TALA Quality
+                </span>
+                <span className="font-serif text-sm text-[var(--tala-status)]">
+                  Thoughtfully selected
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
+                  Payment
+                </span>
+                <span className="text-[10px] text-[var(--tala-muted-strong)]">
+                  Cash on Delivery
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-5">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
+                  Need assistance?
+                </span>
+                <Link
+                  href="/contact"
+                  className="flex items-center gap-2 text-[10px] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
+                >
+                  Contact TALA
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+
+            <Link
+              href="/collections"
+              className="mt-7 inline-flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--tala-muted)] transition hover:text-[var(--tala-ink)]"
+            >
+              <ArrowLeft size={14} />
+              Continue exploring
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Full screen gallery */}
+      {isGalleryOpen && galleryImages.length > 0 && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col bg-[#171714]/[0.98] text-white"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product image gallery"
+        >
+          <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-5 sm:px-8">
+            <div>
+              <p className="text-[9px] uppercase tracking-[0.25em] text-[#D8ED83]">
+                TALA — PRODUCT GALLERY
+              </p>
+              <p className="mt-1 max-w-[200px] truncate text-xs tracking-wide text-white/90">
+                {product.name}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-5">
+              <span className="text-[10px] tracking-[0.2em] text-white/60">
+                {currentImageIndex + 1} / {galleryImages.length}
+              </span>
+              <button
+                type="button"
+                onClick={closeGallery}
+                aria-label="Close gallery"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition hover:bg-white/10"
+              >
+                <X size={19} strokeWidth={1.4} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-5 sm:px-16"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <button
+              type="button"
+              onClick={showPreviousImage}
+              aria-label="Previous image"
+              className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:left-7 sm:h-14 sm:w-14"
+            >
+              <ArrowLeft size={20} strokeWidth={1.3} />
+            </button>
+
+            <img
+              key={`lightbox-${currentImage}`}
+              src={currentImage}
+              alt={`${product.name} image ${currentImageIndex + 1}`}
+              className="max-h-full max-w-full select-none object-contain"
+              draggable={false}
+            />
+
+            <button
+              type="button"
+              onClick={showNextImage}
+              aria-label="Next image"
+              className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:right-7 sm:h-14 sm:w-14"
+            >
+              <ArrowRight size={20} strokeWidth={1.3} />
+            </button>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-4">
+            {galleryImages.map((image, index) => {
+              const isActive = currentImage === image;
+
+              return (
+                <button
+                  key={`${image}-${index}`}
+                  type="button"
+                  onClick={() => setSelectedImage(image)}
+                  aria-label={`Open image ${index + 1}`}
+                  aria-pressed={isActive}
+                  className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
+                  style={{
+                    borderColor: isActive
+                      ? activeTheme.lime
+                      : "rgba(255,255,255,0.12)",
+                    opacity: isActive ? 1 : 0.45,
+                  }}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="pb-4 text-center text-[8px] uppercase tracking-[0.2em] text-white/35">
+            Swipe to explore · Press ESC to close
+          </p>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="border-t border-[var(--tala-border)] bg-[var(--tala-surface)] px-5 py-10 text-center">
+        <Link
+          href="/"
+          className="font-serif text-2xl tracking-[0.38em] text-[var(--tala-ink)]"
+        >
+          TALA
+        </Link>
+
+        <p className="mt-3 text-[9px] font-semibold tracking-[0.28em] text-[var(--tala-muted)]">
+          TALA LUXURY FASHION
+        </p>
+
+        <div className="mx-auto mt-7 h-px max-w-5xl bg-[var(--tala-border)]" />
+
+        <Link
+          href="/collections"
+          className="mt-6 inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)] transition hover:text-[var(--tala-ink)]"
         >
           Discover more pieces
           <ArrowRight size={13} />
