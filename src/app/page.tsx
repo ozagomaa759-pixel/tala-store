@@ -28,7 +28,7 @@ import type { Product } from "@/data/products";
 /* =========================================================
    TALA HOMEPAGE
    Modern Luxury × Gen Z
-   Optimized image delivery
+   Reliable hero data delivery
    ========================================================= */
 
 type Category = {
@@ -117,6 +117,18 @@ const PRODUCT_IMAGE_SIZES =
   "(min-width: 768px) 25vw, 50vw";
 
 /* =========================================================
+   HERO REQUEST CONFIGURATION
+   ========================================================= */
+
+const HERO_MAX_ATTEMPTS = 3;
+const HERO_REQUEST_TIMEOUT = 10000;
+
+const HERO_RETRY_DELAYS = [
+  700,
+  1500,
+];
+
+/* =========================================================
    HOMEPAGE
    ========================================================= */
 
@@ -137,6 +149,10 @@ export default function HomePage() {
   useEffect(() => {
     let mounted = true;
 
+    /* -----------------------------------------------------
+       PRODUCTS
+       ----------------------------------------------------- */
+
     const loadProducts = async () => {
       try {
         const productData = await getTalaProducts();
@@ -147,11 +163,20 @@ export default function HomePage() {
           Array.isArray(productData) ? productData : []
         );
       } catch (error) {
-        console.error("TALA products loading error:", error);
+        console.error(
+          "TALA products loading error:",
+          error
+        );
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
+
+    /* -----------------------------------------------------
+       CATEGORIES
+       ----------------------------------------------------- */
 
     const loadCategories = async () => {
       try {
@@ -160,7 +185,9 @@ export default function HomePage() {
         });
 
         if (!response.ok) {
-          throw new Error("Categories request failed");
+          throw new Error(
+            `Categories request failed: ${response.status}`
+          );
         }
 
         const result = await response.json();
@@ -176,36 +203,123 @@ export default function HomePage() {
           );
         }
       } catch (error) {
-        console.error("TALA categories loading error:", error);
+        console.error(
+          "TALA categories loading error:",
+          error
+        );
       }
     };
+
+    /* -----------------------------------------------------
+       HERO — RETRY ENGINE
+       ----------------------------------------------------- */
 
     const loadHeroSlides = async () => {
-      try {
-        const response = await fetch("/api/hero", {
-          cache: "no-store",
-        });
+      let lastError: unknown = null;
 
-        if (!response.ok) {
-          throw new Error("Hero request failed");
-        }
-
-        const result = await response.json();
-
+      for (
+        let attempt = 1;
+        attempt <= HERO_MAX_ATTEMPTS;
+        attempt += 1
+      ) {
         if (!mounted) return;
 
-        if (
-          result?.success &&
-          Array.isArray(result.slides)
-        ) {
-          setHeroSlides(
-            normalizeHeroSlides(result.slides)
+        const controller = new AbortController();
+
+        const timeoutId = window.setTimeout(
+          () => controller.abort(),
+          HERO_REQUEST_TIMEOUT
+        );
+
+        try {
+          const response = await fetch("/api/hero", {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `Hero request failed with status ${response.status}`
+            );
+          }
+
+          const result: unknown = await response.json();
+
+          if (
+            !result ||
+            typeof result !== "object" ||
+            !("success" in result) ||
+            !("slides" in result) ||
+            !result.success ||
+            !Array.isArray(result.slides)
+          ) {
+            throw new Error(
+              "Hero API returned an invalid response"
+            );
+          }
+
+          const normalizedSlides =
+            normalizeHeroSlides(result.slides);
+
+          if (!mounted) return;
+
+          if (normalizedSlides.length > 0) {
+            setHeroSlides(normalizedSlides);
+            return;
+          }
+
+          /*
+           * An empty result can be temporary.
+           * Retry before accepting an empty hero.
+           */
+
+          if (attempt === HERO_MAX_ATTEMPTS) {
+            setHeroSlides([]);
+            return;
+          }
+
+          lastError = new Error(
+            "Hero API returned no active slides"
           );
+        } catch (error) {
+          if (!mounted) return;
+
+          lastError = error;
+        } finally {
+          window.clearTimeout(timeoutId);
         }
-      } catch (error) {
-        console.error("TALA hero loading error:", error);
+
+        /*
+         * Wait before the next attempt.
+         */
+
+        if (attempt < HERO_MAX_ATTEMPTS) {
+          await new Promise<void>((resolve) => {
+            window.setTimeout(
+              resolve,
+              HERO_RETRY_DELAYS[attempt - 1] ?? 1500
+            );
+          });
+        }
+      }
+
+      if (mounted) {
+        setHeroSlides([]);
+
+        console.error(
+          "TALA hero loading failed after all retry attempts:",
+          lastError
+        );
       }
     };
+
+    /* -----------------------------------------------------
+       START INDEPENDENT REQUESTS
+       ----------------------------------------------------- */
 
     void loadProducts();
     void loadCategories();
