@@ -30,7 +30,7 @@ import type { Product } from "@/data/products";
 /* =========================================================
    TALA HOMEPAGE
    Modern Luxury × Gen Z
-   Reliable image presentation
+   All Collection Color Identity
    ========================================================= */
 
 type Category = {
@@ -45,6 +45,21 @@ type Category = {
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+/* =========================================================
+   TALA COLOR SYSTEM
+   Matched with All Collection
+   ========================================================= */
+
+const TALA_THEME = {
+  page: "#B8AA98",
+  surface: "#A99A88",
+  stone: "#958675",
+  ink: "#292923",
+  muted: "#625B50",
+  lime: "#D8ED83",
+  line: "rgba(41,41,35,0.2)",
+};
 
 const collections = [
   {
@@ -274,11 +289,6 @@ export default function HomePage() {
             return;
           }
 
-          /*
-           * An empty result can be temporary.
-           * Retry before accepting an empty hero.
-           */
-
           if (attempt === HERO_MAX_ATTEMPTS) {
             setHeroSlides([]);
             return;
@@ -294,10 +304,6 @@ export default function HomePage() {
         } finally {
           window.clearTimeout(timeoutId);
         }
-
-        /*
-         * Wait before the next attempt.
-         */
 
         if (attempt < HERO_MAX_ATTEMPTS) {
           await new Promise<void>((resolve) => {
@@ -377,7 +383,10 @@ export default function HomePage() {
      ======================================================= */
 
   return (
-    <main className="overflow-hidden bg-[#F5F1EB] text-[#24221F]">
+    <main
+      className="overflow-hidden text-[#292923]"
+      style={{ backgroundColor: TALA_THEME.page }}
+    >
 
       {/* HERO */}
 
@@ -387,28 +396,29 @@ export default function HomePage() {
         onOpenMenu={() => setMenuOpen(true)}
       />
 
-      {/* INTRO */}
+      {/* INTRO — ALL COLLECTION COLORS */}
 
       <section
         id="intro"
-        className="scroll-mt-10 px-6 py-24 sm:px-10 sm:py-32 md:px-16"
+        className="scroll-mt-10 px-6 py-24 text-[#292923] sm:px-10 sm:py-32 md:px-16"
+        style={{ backgroundColor: TALA_THEME.page }}
       >
         <div className="mx-auto grid max-w-[1450px] gap-10 md:grid-cols-2 md:items-end">
           <div>
-            <p className="mb-6 text-[9px] font-semibold tracking-[0.3em] text-[#827D75]">
+            <p className="mb-6 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
               THE TALA POINT OF VIEW
             </p>
 
-            <h2 className="max-w-[750px] font-serif text-5xl leading-[0.95] tracking-[-0.045em] sm:text-7xl md:text-[6.2rem]">
+            <h2 className="max-w-[750px] font-serif text-5xl leading-[0.95] tracking-[-0.045em] text-[#292923] sm:text-7xl md:text-[6.2rem]">
               Style has
-              <span className="block italic text-[#9B8C7C]">
+              <span className="block italic text-[#625B50]">
                 no rules.
               </span>
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-7 md:items-end md:text-right">
-            <p className="max-w-[390px] text-sm leading-8 text-[#77716A]">
+            <p className="max-w-[390px] text-sm leading-8 text-[#625B50]">
               A fresh take on everyday dressing.
               Unexpected details, expressive pieces,
               and a little something that makes it yours.
@@ -416,7 +426,7 @@ export default function HomePage() {
 
             <Link
               href="/collections/all-pieces"
-              className="group inline-flex items-center gap-5 border-b border-[#24221F] pb-3 text-[9px] font-semibold tracking-[0.2em]"
+              className="group inline-flex items-center gap-5 border-b border-[#292923] pb-3 text-[9px] font-semibold tracking-[0.2em] text-[#292923] transition-colors hover:border-[#D8ED83] hover:text-[#292923]"
             >
               GET INTO TALA
               <ArrowUpRight
@@ -428,25 +438,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* COLLECTIONS */}
+      {/* COLLECTIONS — ALL COLLECTION COLORS */}
 
-      <section className="px-4 pb-24 sm:px-8 md:px-14 md:pb-32">
+      <section
+        className="px-4 pb-24 text-[#292923] sm:px-8 md:px-14 md:pb-32"
+        style={{ backgroundColor: TALA_THEME.page }}
+      >
         <div className="mx-auto max-w-[1500px]">
 
           <div className="mb-9 flex items-end justify-between px-2 sm:mb-12">
             <div>
-              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#827D75]">
+              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
                 FIND YOUR OWN WAY
               </p>
 
-              <h2 className="font-serif text-4xl tracking-[-0.03em] sm:text-6xl">
+              <h2 className="font-serif text-4xl tracking-[-0.03em] text-[#292923] sm:text-6xl">
                 The edits.
               </h2>
             </div>
 
             <Link
               href="/collections/all-pieces"
-              className="hidden items-center gap-2 text-[9px] font-semibold tracking-[0.15em] sm:flex"
+              className="hidden items-center gap-2 text-[9px] font-semibold tracking-[0.15em] text-[#292923] transition-colors hover:text-[#625B50] sm:flex"
             >
               VIEW EVERYTHING
               <ArrowUpRight size={15} />
@@ -466,7 +479,7 @@ export default function HomePage() {
                 <Link
                   href={collection.href}
                   key={collection.name}
-                  className="group relative block aspect-[3/4] overflow-hidden bg-[#B9AEA1] sm:aspect-[4/5]"
+                  className="group relative block aspect-[3/4] overflow-hidden bg-[#A99A88] sm:aspect-[4/5]"
                 >
                   {image || mobileImage ? (
                     <CategoryImage
@@ -514,7 +527,7 @@ export default function HomePage() {
 
           <Link
             href="/collections/all-pieces"
-            className="mt-4 flex min-h-14 items-center justify-between bg-[#D8ED83] px-5 text-[9px] font-bold tracking-[0.18em] text-[#24221F] transition-colors hover:bg-[#C9E16D] sm:px-8"
+            className="mt-4 flex min-h-14 items-center justify-between bg-[#D8ED83] px-5 text-[9px] font-bold tracking-[0.18em] text-[#292923] transition-colors hover:bg-[#C9E16D] sm:px-8"
           >
             ALL COLLECTION
             <ArrowUpRight size={18} />
@@ -524,23 +537,23 @@ export default function HomePage() {
 
       {/* FEATURED PRODUCTS */}
 
-      <section className="bg-[#EEE9E1] px-5 py-20 sm:px-10 sm:py-28 md:px-16">
+      <section className="bg-[#A99A88] px-5 py-20 text-[#292923] sm:px-10 sm:py-28 md:px-16">
         <div className="mx-auto max-w-[1450px]">
 
           <div className="mb-10 flex items-end justify-between gap-4 sm:mb-14">
             <div>
-              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#827D75]">
+              <p className="mb-3 text-[9px] font-semibold tracking-[0.3em] text-[#625B50]">
                 THE LATEST OBSESSION
               </p>
 
-              <h2 className="font-serif text-4xl tracking-[-0.04em] sm:text-6xl">
+              <h2 className="font-serif text-4xl tracking-[-0.04em] text-[#292923] sm:text-6xl">
                 New & Noted.
               </h2>
             </div>
 
             <Link
               href="/collections/all-pieces"
-              className="group mb-1 inline-flex items-center gap-2 text-[8px] font-semibold tracking-[0.16em] sm:text-[9px]"
+              className="group mb-1 inline-flex items-center gap-2 text-[8px] font-semibold tracking-[0.16em] text-[#292923] sm:text-[9px]"
             >
               SHOP ALL
               <ArrowUpRight
@@ -554,9 +567,9 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
               {[1, 2, 3, 4].map((item) => (
                 <div key={item}>
-                  <div className="aspect-[3/4] animate-pulse bg-[#D8D0C5]" />
-                  <div className="mt-4 h-3 w-2/3 animate-pulse bg-[#D8D0C5]" />
-                  <div className="mt-3 h-3 w-1/3 animate-pulse bg-[#D8D0C5]" />
+                  <div className="aspect-[3/4] animate-pulse bg-[#958675]" />
+                  <div className="mt-4 h-3 w-2/3 animate-pulse bg-[#958675]" />
+                  <div className="mt-3 h-3 w-1/3 animate-pulse bg-[#958675]" />
                 </div>
               ))}
             </div>
@@ -590,7 +603,7 @@ export default function HomePage() {
                     )}`}
                     className="group block"
                   >
-                    <div className="relative aspect-[3/4] overflow-hidden bg-[#D8D0C5]">
+                    <div className="relative aspect-[3/4] overflow-hidden bg-[#958675]">
                       <Image
                         src={product.image}
                         alt={product.name}
@@ -601,34 +614,34 @@ export default function HomePage() {
                       />
 
                       {product.isNew && (
-                        <span className="absolute left-3 top-3 bg-[#D8ED83] px-3 py-2 text-[8px] font-bold tracking-[0.13em] text-[#24221F]">
+                        <span className="absolute left-3 top-3 bg-[#D8ED83] px-3 py-2 text-[8px] font-bold tracking-[0.13em] text-[#292923]">
                           NEW
                         </span>
                       )}
 
                       {!product.isAvailable && (
-                        <span className="absolute bottom-3 left-3 bg-[#24221F] px-3 py-2 text-[8px] tracking-[0.13em] text-white">
+                        <span className="absolute bottom-3 left-3 bg-[#292923] px-3 py-2 text-[8px] tracking-[0.13em] text-white">
                           SOLD OUT
                         </span>
                       )}
 
-                      <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F1EB] text-[#24221F] opacity-0 transition-all duration-300 group-hover:opacity-100">
+                      <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#B8AA98] text-[#292923] opacity-0 transition-all duration-300 group-hover:opacity-100">
                         <ArrowUpRight size={17} />
                       </span>
                     </div>
 
                     <div className="flex items-start justify-between gap-2 pt-4">
                       <div>
-                        <h3 className="text-[11px] font-semibold tracking-wide sm:text-sm">
+                        <h3 className="text-[11px] font-semibold tracking-wide text-[#292923] sm:text-sm">
                           {product.name}
                         </h3>
 
-                        <p className="mt-1 text-[10px] text-[#77716A]">
+                        <p className="mt-1 text-[10px] text-[#625B50]">
                           {product.subtitle}
                         </p>
                       </div>
 
-                      <p className="whitespace-nowrap text-[10px] sm:text-xs">
+                      <p className="whitespace-nowrap text-[10px] text-[#292923] sm:text-xs">
                         {product.price.toLocaleString("en-EG")} EGP
                       </p>
                     </div>
@@ -655,11 +668,11 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="py-16 text-center">
-              <p className="font-serif text-3xl">
+              <p className="font-serif text-3xl text-[#292923]">
                 Something new is coming.
               </p>
 
-              <p className="mt-3 text-xs text-[#77716A]">
+              <p className="mt-3 text-xs text-[#625B50]">
                 Our next collection is on its way.
               </p>
             </div>
@@ -669,7 +682,7 @@ export default function HomePage() {
 
       {/* BRAND STATEMENT */}
 
-      <section className="relative overflow-hidden bg-[#24221F] px-6 py-24 text-[#F5F1EB] sm:px-12 sm:py-36">
+      <section className="relative overflow-hidden bg-[#292923] px-6 py-24 text-[#B8AA98] sm:px-12 sm:py-36">
         <div className="pointer-events-none absolute -right-20 -top-32 h-[420px] w-[420px] rounded-full border border-white/10 sm:h-[600px] sm:w-[600px]" />
 
         <div className="pointer-events-none absolute -right-8 -top-20 h-[300px] w-[300px] rounded-full border border-white/10 sm:h-[460px] sm:w-[460px]" />
@@ -679,7 +692,7 @@ export default function HomePage() {
             MORE THAN WHAT YOU WEAR
           </p>
 
-          <h2 className="max-w-[1050px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] sm:text-7xl md:text-[7rem]">
+          <h2 className="max-w-[1050px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] text-[#B8AA98] sm:text-7xl md:text-[7rem]">
             Not made to fit in.
             <span className="block italic text-[#D8ED83]">
               Made to feel like you.
@@ -708,9 +721,9 @@ export default function HomePage() {
 
       {/* FOOTER */}
 
-      <footer className="bg-[#F5F1EB] px-6 pb-8 pt-16 sm:px-10 md:px-16">
+      <footer className="bg-[#B8AA98] px-6 pb-8 pt-16 text-[#292923] sm:px-10 md:px-16">
         <div className="mx-auto max-w-[1450px]">
-          <div className="grid gap-12 border-b border-[#D9D1C7] pb-14 sm:grid-cols-2 md:grid-cols-4">
+          <div className="grid gap-12 border-b border-[rgba(41,41,35,0.2)] pb-14 sm:grid-cols-2 md:grid-cols-4">
             <div className="sm:col-span-2">
               <Link
                 href="/"
@@ -719,7 +732,7 @@ export default function HomePage() {
                 TALA
               </Link>
 
-              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-[#77716A]">
+              <p className="mt-5 max-w-[300px] text-[10px] leading-6 tracking-wide text-[#625B50]">
                 Contemporary fashion. Distinctive energy.
                 A signature of your own.
               </p>
@@ -730,7 +743,7 @@ export default function HomePage() {
                 EXPLORE
               </p>
 
-              <div className="flex flex-col gap-3 text-[10px] text-[#77716A]">
+              <div className="flex flex-col gap-3 text-[10px] text-[#625B50]">
                 <Link href="/collections/sets">Sets</Link>
                 <Link href="/collections/jackets">Jackets</Link>
                 <Link href="/collections/all-pieces">
@@ -744,7 +757,7 @@ export default function HomePage() {
                 TALA
               </p>
 
-              <div className="flex flex-col gap-3 text-[10px] text-[#77716A]">
+              <div className="flex flex-col gap-3 text-[10px] text-[#625B50]">
                 <Link href="/about">Our Story</Link>
                 <Link href="/contact">Contact</Link>
                 <Link href="/policies">Policies</Link>
@@ -753,7 +766,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.15em] text-[#8A8178] sm:flex-row">
+          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.15em] text-[#625B50] sm:flex-row">
             <p>
               © {new Date().getFullYear()} TALA. ALL RIGHTS RESERVED.
             </p>
@@ -785,9 +798,9 @@ export default function HomePage() {
                 duration: reducedMotion ? 0 : 0.45,
                 ease: EASE,
               }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(88%,460px)] flex-col bg-[#F5F1EB] px-7 pb-8 pt-7 text-[#24221F] shadow-2xl sm:px-10"
+              className="fixed inset-y-0 left-0 z-50 flex w-[min(88%,460px)] flex-col bg-[#B8AA98] px-7 pb-8 pt-7 text-[#292923] shadow-2xl sm:px-10"
             >
-              <div className="flex items-center justify-between border-b border-[#D9D1C7] pb-7">
+              <div className="flex items-center justify-between border-b border-[rgba(41,41,35,0.2)] pb-7">
                 <Link
                   href="/"
                   onClick={() => setMenuOpen(false)}
@@ -800,7 +813,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close menu"
-                  className="flex h-10 w-10 items-center justify-center border border-[#D9D1C7] transition-colors hover:bg-[#24221F] hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center border border-[rgba(41,41,35,0.2)] transition-colors hover:bg-[#292923] hover:text-white"
                 >
                   <X size={19} />
                 </button>
@@ -812,18 +825,18 @@ export default function HomePage() {
                     key={item.href + item.label}
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className="group flex items-center justify-between border-b border-[#D9D1C7] py-5 font-serif text-2xl transition-colors hover:text-[#827D75] sm:text-3xl"
+                    className="group flex items-center justify-between border-b border-[rgba(41,41,35,0.2)] py-5 font-serif text-2xl transition-colors hover:text-[#625B50] sm:text-3xl"
                   >
                     <span>{item.label}</span>
 
-                    <span className="text-[9px] font-sans tracking-widest text-[#A99A89]">
+                    <span className="text-[9px] font-sans tracking-widest text-[#625B50]">
                       0{index + 1}
                     </span>
                   </Link>
                 ))}
               </nav>
 
-              <div className="flex items-center justify-between pt-8 text-[9px] tracking-[0.2em] text-[#77716A]">
+              <div className="flex items-center justify-between pt-8 text-[9px] tracking-[0.2em] text-[#625B50]">
                 <span>TALA LUXURY FASHION</span>
                 <span>EST. TALA</span>
               </div>
