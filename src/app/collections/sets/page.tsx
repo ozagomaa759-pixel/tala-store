@@ -91,23 +91,33 @@ function ProductImage({
 
   return (
     <img
-      src={src ?? ""}
+      src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
     />
   );
 }
 
-function HeroImage({ src }: { src?: string | null }) {
+function HeroImage({
+  src,
+  mobileSrc,
+}: {
+  src?: string | null;
+  mobileSrc?: string | null;
+}) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+  }, [src, mobileSrc]);
 
-  if (!isRealImage(src) || failed) {
+  const desktopImage = isRealImage(src) ? src : null;
+  const mobileImage = isRealImage(mobileSrc) ? mobileSrc : null;
+
+  if (!desktopImage || failed) {
     return (
       <div
         className="absolute inset-0 -z-20 overflow-hidden"
@@ -124,13 +134,24 @@ function HeroImage({ src }: { src?: string | null }) {
   }
 
   return (
-    <img
-      src={src ?? ""}
-      alt="TALA Sets Collection"
-      fetchPriority="high"
-      onError={() => setFailed(true)}
-      className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
-    />
+    <picture className="absolute inset-0 -z-20 block h-full w-full">
+      {mobileImage && (
+        <source
+          media="(max-width: 767px)"
+          srcSet={mobileImage}
+        />
+      )}
+
+      <img
+        src={desktopImage}
+        alt="TALA Sets Collection"
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover object-center"
+      />
+    </picture>
   );
 }
 
@@ -138,7 +159,10 @@ export default function SetsCollectionPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [collection, setCollection] =
     useState<CollectionData | null>(null);
+
   const [loading, setLoading] = useState(true);
+  const [collectionLoaded, setCollectionLoaded] = useState(false);
+
   const [error, setError] = useState("");
   const [sort, setSort] = useState<SortOption>("featured");
   const [search, setSearch] = useState("");
@@ -146,28 +170,46 @@ export default function SetsCollectionPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadCollection() {
+    async function loadProducts() {
       try {
-        setLoading(true);
-        setError("");
-
-        const [productsData, categoriesResponse] =
-          await Promise.all([
-            getTalaProducts(),
-            fetch("/api/categories", { cache: "no-store" }),
-          ]);
-
-        const categoriesData = categoriesResponse.ok
-          ? await categoriesResponse.json()
-          : null;
+        const productsData = await getTalaProducts();
 
         if (!active) return;
 
         setProducts(productsData);
+        setError("");
+      } catch (err) {
+        if (!active) return;
 
-        const setsCategory = (
-          categoriesData?.categories ?? []
-        ).find(
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong."
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    async function loadCollection() {
+      try {
+        const response = await fetch("/api/categories", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not load collection settings.");
+        }
+
+        const data = await response.json();
+
+        if (!active) return;
+
+        const categories = Array.isArray(data?.categories)
+          ? data.categories
+          : [];
+
+        const setsCategory = categories.find(
           (item: CollectionData) =>
             item.slug?.trim().toLowerCase() === "sets" ||
             item.name?.trim().toLowerCase() === "sets"
@@ -175,18 +217,16 @@ export default function SetsCollectionPage() {
 
         setCollection(setsCategory ?? null);
       } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong."
-          );
-        }
+        if (!active) return;
+
+        console.error("TALA Sets collection loading error:", err);
+        setCollection(null);
       } finally {
-        if (active) setLoading(false);
+        if (active) setCollectionLoaded(true);
       }
     }
 
+    void loadProducts();
     void loadCollection();
 
     return () => {
@@ -227,15 +267,15 @@ export default function SetsCollectionPage() {
     return result;
   }, [sets, search, sort]);
 
-  const heroImage =
-    (isRealImage(collection?.image_url) && collection?.image_url) ||
-    sets
-      .flatMap((product) => [
-        product.image,
-        ...(product.images ?? []),
-      ])
-      .find((image) => isRealImage(image)) ||
-    null;
+  // The collection hero must use collection images only.
+  // Product images are intentionally never used as temporary hero images.
+  const heroImage = isRealImage(collection?.image_url)
+    ? collection?.image_url
+    : null;
+
+  const mobileHeroImage = isRealImage(collection?.mobile_image_url)
+    ? collection?.mobile_image_url
+    : null;
 
   const title =
     collection?.headline?.trim() || "THE ART OF THE SET";
@@ -243,6 +283,11 @@ export default function SetsCollectionPage() {
   const subtitle =
     collection?.subtitle?.trim() ||
     "The pieces that just work together. Made for your everyday, styled your way.";
+
+  const overlayOpacity = Math.min(
+    100,
+    Math.max(0, Number(collection?.overlay_opacity ?? 38))
+  );
 
   return (
     <main
@@ -273,53 +318,61 @@ export default function SetsCollectionPage() {
         className="relative isolate flex min-h-[570px] items-end overflow-hidden sm:min-h-[690px]"
         style={{ backgroundColor: THEME.stone }}
       >
-        <HeroImage src={heroImage} />
+        <HeroImage
+          src={heroImage}
+          mobileSrc={mobileHeroImage}
+        />
 
         <div
           className="absolute inset-0 -z-10 bg-black"
-          style={{
-            opacity: (collection?.overlay_opacity ?? 38) / 100,
-          }}
+          style={{ opacity: overlayOpacity / 100 }}
         />
 
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/65 via-black/10 to-black/10" />
 
         <div className="mx-auto w-full max-w-[1600px] px-5 pb-14 pt-32 text-white sm:px-12 sm:pb-20 lg:px-16">
-          <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="max-w-5xl"
-          >
-            <div className="mb-7 flex items-center gap-3">
-              <span className="h-px w-9 bg-[#D8ED83]" />
-              <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/80">
-                TALA / COLLECTION 01 / SETS
-              </p>
-            </div>
+          {collectionLoaded ? (
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              className="max-w-5xl"
+            >
+              <div className="mb-7 flex items-center gap-3">
+                <span className="h-px w-9 bg-[#D8ED83]" />
+                <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-white/80">
+                  TALA / COLLECTION 01 / SETS
+                </p>
+              </div>
 
-            <h1 className="font-serif text-[clamp(3.8rem,10vw,9rem)] font-normal leading-[0.86] tracking-[-0.06em]">
-              {title}
-              <span className="text-[#D8ED83]">.</span>
-            </h1>
+              <h1 className="font-serif text-[clamp(3.8rem,10vw,9rem)] font-normal leading-[0.86] tracking-[-0.06em]">
+                {title}
+                <span className="text-[#D8ED83]">.</span>
+              </h1>
 
-            <div className="mt-8 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
-              <p className="max-w-md text-sm leading-7 text-white/85 sm:text-base">
-                {subtitle}
-              </p>
+              <div className="mt-8 flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+                <p className="max-w-md text-sm leading-7 text-white/85 sm:text-base">
+                  {subtitle}
+                </p>
 
-              <a
-                href="#collection-products"
-                className="group inline-flex w-fit items-center gap-5 border-b border-white/60 pb-3 text-[9px] font-semibold uppercase tracking-[0.22em] transition hover:border-[#D8ED83]"
-              >
-                Explore the edit
-                <ArrowDownRight
-                  size={17}
-                  className="transition-transform group-hover:translate-x-1 group-hover:translate-y-1"
-                />
-              </a>
-            </div>
-          </motion.div>
+                <a
+                  href="#collection-products"
+                  className="group inline-flex w-fit items-center gap-5 border-b border-white/60 pb-3 text-[9px] font-semibold uppercase tracking-[0.22em] transition hover:border-[#D8ED83]"
+                >
+                  Explore the edit
+                  <ArrowDownRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1 group-hover:translate-y-1"
+                  />
+                </a>
+              </div>
+            </motion.div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="h-[210px] max-w-5xl"
+            />
+          )}
 
           <div className="absolute right-7 top-10 hidden text-right sm:block">
             <p className="text-[8px] uppercase tracking-[0.25em] text-white/60">
