@@ -47,7 +47,8 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
-function isRealImage(src?: string | null) {
+// TypeScript now knows that a valid image is definitely a string.
+function isRealImage(src?: string | null): src is string {
   if (!src || typeof src !== "string") return false;
 
   const value = src.trim().toLowerCase();
@@ -96,11 +97,11 @@ function HeroImage({
       {mobileValid && (
         <source
           media="(max-width: 767px)"
-          srcSet={mobile!}
+          srcSet={mobile}
         />
       )}
       <img
-        src={desktop!}
+        src={desktop}
         alt="TALA Jackets Collection"
         fetchPriority="high"
         loading="eager"
@@ -144,7 +145,7 @@ function ProductImage({
 
   return (
     <Image
-      src={src ?? undefined}
+      src={src}
       alt={alt}
       fill
       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
