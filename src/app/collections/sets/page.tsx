@@ -91,7 +91,7 @@ function ProductImage({
 
   return (
     <img
-      src={src}
+      src={src ?? undefined}
       alt={alt}
       loading="lazy"
       decoding="async"
@@ -143,7 +143,7 @@ function HeroImage({
       )}
 
       <img
-        src={desktopImage}
+        src={desktopImage ?? undefined}
         alt="TALA Sets Collection"
         fetchPriority="high"
         loading="eager"
@@ -267,8 +267,6 @@ export default function SetsCollectionPage() {
     return result;
   }, [sets, search, sort]);
 
-  // The collection hero must use collection images only.
-  // Product images are intentionally never used as temporary hero images.
   const heroImage = isRealImage(collection?.image_url)
     ? collection?.image_url
     : null;
