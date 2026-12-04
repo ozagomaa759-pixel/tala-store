@@ -19,6 +19,7 @@ import { getCart, clearCart, type CartItem } from "@/lib/cart";
 const DELIVERY_FEE = 120;
 const SUEZ_DELIVERY_FEE = 40;
 const FREE_DELIVERY_LIMIT = 3000;
+const BUY_NOW_STORAGE_KEY = "tala-buy-now";
 
 const THEME = {
   page: "#B8AA98",
@@ -76,9 +77,58 @@ const isSuezLocation = (city: string, address: string) => {
   return isSuezCity || hasEnglishSuez || hasSuezInAddress;
 };
 
+function isValidBuyNowItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const item = value as Record<string, unknown>;
+
+  return (
+    typeof item.id === "string" &&
+    item.id.length > 0 &&
+    typeof item.productId === "string" &&
+    item.productId.length > 0 &&
+    typeof item.name === "string" &&
+    item.name.trim().length > 0 &&
+    typeof item.price === "number" &&
+    Number.isFinite(item.price) &&
+    item.price >= 0 &&
+    typeof item.image === "string" &&
+    typeof item.size === "string" &&
+    typeof item.color === "string" &&
+    typeof item.quantity === "number" &&
+    Number.isInteger(item.quantity) &&
+    item.quantity >= 1 &&
+    item.quantity <= 10
+  );
+}
+
+function getBuyNowItem(): CartItem[] {
+  try {
+    const stored = window.localStorage.getItem(BUY_NOW_STORAGE_KEY);
+
+    if (!stored) return [];
+
+    const parsed: unknown = JSON.parse(stored);
+
+    if (!isValidBuyNowItem(parsed)) {
+      window.localStorage.removeItem(BUY_NOW_STORAGE_KEY);
+      return [];
+    }
+
+    return [parsed];
+  } catch (error) {
+    console.error("TALA: Unable to read Buy It Now item.", error);
+    return [];
+  }
+}
+
 export default function CheckoutPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartLoaded, setCartLoaded] = useState(false);
+  const [buyNowMode, setBuyNowMode] = useState(false);
+
   const [couponCode, setCouponCode] = useState("");
   const [policyAccepted, setPolicyAccepted] = useState(false);
 
@@ -98,8 +148,16 @@ export default function CheckoutPage() {
   } | null>(null);
 
   useEffect(() => {
+    const isDirectPurchase =
+      new URLSearchParams(window.location.search).get("mode") ===
+      "buy-now";
+
+    setBuyNowMode(isDirectPurchase);
+
     const syncCart = () => {
-      setCart(getCart());
+      setCart(
+        isDirectPurchase ? getBuyNowItem() : getCart()
+      );
       setCartLoaded(true);
     };
 
@@ -109,12 +167,21 @@ export default function CheckoutPage() {
       window.localStorage.getItem("tala-coupon-code") || ""
     );
 
+    const handleStorage = (event: StorageEvent) => {
+      if (
+        event.key === "tala-cart" ||
+        event.key === BUY_NOW_STORAGE_KEY
+      ) {
+        syncCart();
+      }
+    };
+
     window.addEventListener("tala-cart-updated", syncCart);
-    window.addEventListener("storage", syncCart);
+    window.addEventListener("storage", handleStorage);
 
     return () => {
       window.removeEventListener("tala-cart-updated", syncCart);
-      window.removeEventListener("storage", syncCart);
+      window.removeEventListener("storage", handleStorage);
     };
   }, []);
 
@@ -196,7 +263,9 @@ export default function CheckoutPage() {
       return;
     }
 
-    const latestCart = getCart();
+    const latestCart = buyNowMode
+      ? getBuyNowItem()
+      : getCart();
 
     if (latestCart.length === 0) {
       setCart([]);
@@ -235,7 +304,12 @@ export default function CheckoutPage() {
         );
       }
 
-      clearCart();
+      if (buyNowMode) {
+        window.localStorage.removeItem(BUY_NOW_STORAGE_KEY);
+      } else {
+        clearCart();
+      }
+
       window.localStorage.removeItem("tala-coupon-code");
 
       setCouponCode("");
@@ -379,12 +453,16 @@ export default function CheckoutPage() {
           style={{ borderColor: THEME.line }}
         >
           <Link
-            href="/cart"
+            href={buyNowMode ? "/collections" : "/cart"}
             className="inline-flex items-center gap-2 text-xs font-medium opacity-70 transition hover:opacity-100"
           >
             <ArrowLeft size={16} />
-            <span className="hidden sm:inline">Back to bag</span>
-            <span className="sm:hidden">Bag</span>
+            <span className="hidden sm:inline">
+              {buyNowMode ? "Continue shopping" : "Back to bag"}
+            </span>
+            <span className="sm:hidden">
+              {buyNowMode ? "Shop" : "Bag"}
+            </span>
           </Link>
 
           <Link
@@ -519,7 +597,7 @@ export default function CheckoutPage() {
                     <input
                       autoComplete="address-level2"
                       className={inputClass}
-                     placeholder="Enter your city"
+                      placeholder="Enter your city"
                       value={customer.city}
                       onChange={(event) =>
                         updateField("city", event.target.value)
