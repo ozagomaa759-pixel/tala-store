@@ -172,7 +172,6 @@ export default function HeroSlider({
      ---------------------------------------------------------- */
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [imageReady, setImageReady] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -305,7 +304,6 @@ export default function HeroSlider({
   useEffect(() => {
     if (slideCount === 0) {
       setActiveIndex(0);
-      setImageReady(true);
       return;
     }
 
@@ -315,38 +313,13 @@ export default function HeroSlider({
   }, [activeIndex, slideCount]);
 
   /* ----------------------------------------------------------
-     IMAGE RESET
+     SLIDE CHANGE RESET
      ---------------------------------------------------------- */
 
   useEffect(() => {
-    setImageReady(!imageSource);
-
     progressControls.stop();
-
-    progressControls.set({
-      scaleX: 0,
-    });
-  }, [
-    activeKey,
-    imageSource,
-    progressControls,
-  ]);
-
-  /* ----------------------------------------------------------
-     IMAGE EVENTS
-     ---------------------------------------------------------- */
-
-  const handleImageLoad = useCallback(() => {
-    if (!mountedRef.current) return;
-
-    setImageReady(true);
-  }, []);
-
-  const handleImageError = useCallback(() => {
-    if (!mountedRef.current) return;
-
-    setImageReady(true);
-  }, []);
+    progressControls.set({ scaleX: 0 });
+  }, [activeKey, progressControls]);
 
   /* ----------------------------------------------------------
      TIMER MANAGEMENT
@@ -379,8 +352,6 @@ export default function HeroSlider({
       ) {
         return;
       }
-
-      setImageReady(false);
 
       activeIndexRef.current = normalizedIndex;
 
@@ -468,14 +439,13 @@ export default function HeroSlider({
 
   /* ----------------------------------------------------------
      AUTOPLAY
-     Three seconds after the active image is ready.
+     Fixed three-second cadence, independent of image events.
      ---------------------------------------------------------- */
 
   useEffect(() => {
     clearAutoplayTimer();
 
     if (!hasMultipleSlides) return;
-    if (!imageReady) return;
     if (isPaused) return;
 
     timerRef.current = window.setTimeout(() => {
@@ -488,8 +458,6 @@ export default function HeroSlider({
 
       activeIndexRef.current = nextIndex;
 
-      setImageReady(false);
-
       setActiveIndex(nextIndex);
     }, AUTOPLAY_DELAY);
 
@@ -498,7 +466,6 @@ export default function HeroSlider({
     activeIndex,
     clearAutoplayTimer,
     hasMultipleSlides,
-    imageReady,
     isPaused,
   ]);
 
@@ -509,7 +476,7 @@ export default function HeroSlider({
   useEffect(() => {
     progressControls.stop();
 
-    if (!hasMultipleSlides || !imageReady) {
+    if (!hasMultipleSlides) {
       progressControls.set({
         scaleX: 0,
       });
@@ -534,7 +501,6 @@ export default function HeroSlider({
   }, [
     activeIndex,
     hasMultipleSlides,
-    imageReady,
     isPaused,
     progressControls,
   ]);
@@ -720,7 +686,6 @@ export default function HeroSlider({
         bg-[#24221F]
       ">
         <AnimatePresence
-          initial={false}
           mode="sync"
         >
           <motion.div
@@ -738,8 +703,6 @@ export default function HeroSlider({
               alt="TALA Luxury Fashion campaign"
               priority
               fallback={fallbackImage}
-              onLoad={handleImageLoad}
-              onError={handleImageError}
               imageClassName="
                 object-cover
                 object-center
