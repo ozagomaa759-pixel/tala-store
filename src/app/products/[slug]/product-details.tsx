@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -66,17 +67,6 @@ const BASE_THEME: ProductColorTheme = {
   mutedStrong: "#514A40",
 };
 
-const THEME = {
-  page: "var(--tala-page)",
-  surface: "var(--tala-surface)",
-  surfaceDark: "var(--tala-surface-dark)",
-  ink: "var(--tala-ink)",
-  muted: "var(--tala-muted)",
-  lime: "var(--tala-accent)",
-  border: "var(--tala-border)",
-  cream: "var(--tala-cream)",
-};
-
 const priceFormat = new Intl.NumberFormat("en-EG", {
   style: "currency",
   currency: "EGP",
@@ -96,6 +86,7 @@ export default function ProductDetails({
   variants: Variant[];
   images: string[];
 }) {
+  const router = useRouter();
   const cartCount = useCartCount();
 
   const activeVariants = useMemo(
@@ -146,6 +137,7 @@ export default function ProductDetails({
   const [isAdded, setIsAdded] = useState(false);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
 
   useEffect(() => {
     const initialVariant =
@@ -169,9 +161,6 @@ export default function ProductDetails({
   }, [isAdded]);
 
   const selectedColor = selectedVariant?.color ?? null;
-
-  // TALA storefront colors stay fixed.
-  // Selecting a product color only changes its variant and images.
   const activeTheme = BASE_THEME;
 
   const selectedColorImages = useMemo(
@@ -396,23 +385,29 @@ export default function ProductDetails({
     setIsAdded(false);
   }
 
-  function addProductToCart() {
+  function validateSelection() {
     setMessage("");
 
     if (!selectedVariant) {
       setMessage("Please select a size and color.");
-      return;
+      return false;
     }
 
     if (availableStock <= 0) {
       setMessage("This option is sold out. Please choose another.");
-      return;
+      return false;
     }
 
     if (quantity > availableStock) {
       setMessage(`Only ${availableStock} item(s) are available.`);
-      return;
+      return false;
     }
+
+    return true;
+  }
+
+  function addProductToCart() {
+    if (!validateSelection() || !selectedVariant) return;
 
     addToTalaCart({
       productId: product.id,
@@ -426,6 +421,38 @@ export default function ProductDetails({
 
     setIsAdded(true);
     setMessage("Added to your bag successfully.");
+  }
+
+  function buyProductNow() {
+    if (!validateSelection() || !selectedVariant) return;
+
+    setIsBuyingNow(true);
+
+    try {
+      const buyNowItem = {
+        id:
+          typeof window.crypto?.randomUUID === "function"
+            ? window.crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        productId: product.id,
+        name: product.name,
+        price: currentPrice,
+        image: currentImage,
+        size: selectedVariant.size ?? "One Size",
+        color: selectedVariant.color ?? "Default",
+        quantity,
+      };
+
+      window.localStorage.setItem(
+        "tala-buy-now",
+        JSON.stringify(buyNowItem)
+      );
+
+      router.push("/checkout?mode=buy-now");
+    } catch {
+      setIsBuyingNow(false);
+      setMessage("Unable to start checkout. Please try again.");
+    }
   }
 
   return (
@@ -449,12 +476,10 @@ export default function ProductDetails({
         } as React.CSSProperties
       }
     >
-      {/* Announcement */}
       <div className="bg-[#292923] px-4 py-2.5 text-center text-[9px] font-semibold tracking-[0.25em] text-[var(--tala-accent)]">
         TALA LUXURY FASHION — A NEW WAY TO FEEL ELEGANT
       </div>
 
-      {/* Header */}
       <header className="relative flex h-[76px] items-center justify-between border-b border-[var(--tala-border)] px-5 sm:px-10">
         <Link
           href="/collections"
@@ -477,7 +502,6 @@ export default function ProductDetails({
           className="relative flex h-11 w-11 items-center justify-center text-[var(--tala-ink)] transition hover:text-[var(--tala-status)]"
         >
           <ShoppingBag size={21} strokeWidth={1.3} />
-
           {cartCount > 0 && (
             <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--tala-accent)] px-1 text-[9px] font-bold leading-none text-[var(--tala-ink)] shadow-sm">
               {cartCount > 99 ? "99+" : cartCount}
@@ -486,7 +510,6 @@ export default function ProductDetails({
         </Link>
       </header>
 
-      {/* Breadcrumb */}
       <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-5 py-5 text-[9px] uppercase tracking-[0.15em] text-[var(--tala-muted)] sm:px-10">
         <Link href="/" className="transition hover:text-[var(--tala-ink)]">
           Home
@@ -504,10 +527,8 @@ export default function ProductDetails({
         </span>
       </div>
 
-      {/* Product section */}
       <section className="mx-auto max-w-[1500px] px-5 pb-20 sm:px-10 sm:pb-28">
         <div className="grid items-start gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:gap-20">
-          {/* Gallery */}
           <div className="min-w-0">
             <div
               className="group relative overflow-hidden bg-[var(--tala-surface)]"
@@ -527,7 +548,6 @@ export default function ProductDetails({
                     alt={`${product.name}${selectedColor ? ` - ${selectedColor}` : ""}`}
                     className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-[1.015]"
                   />
-
                   <span className="absolute bottom-5 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--tala-accent)] text-[var(--tala-ink)] shadow-sm transition group-hover:bg-[#292923] group-hover:text-[var(--tala-accent)]">
                     <ZoomIn size={17} strokeWidth={1.4} />
                   </span>
@@ -564,7 +584,6 @@ export default function ProductDetails({
                   >
                     <ArrowLeft size={17} />
                   </button>
-
                   <button
                     type="button"
                     onClick={showNextImage}
@@ -573,7 +592,6 @@ export default function ProductDetails({
                   >
                     <ArrowRight size={17} />
                   </button>
-
                   <div className="absolute bottom-5 right-16 rounded-full bg-[#292923]/75 px-3 py-1.5 text-[9px] tracking-[0.15em] text-white">
                     {currentImageIndex + 1} / {galleryImages.length}
                   </div>
@@ -581,7 +599,6 @@ export default function ProductDetails({
               )}
             </div>
 
-            {/* Thumbnails */}
             {galleryImages.length > 1 && (
               <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
                 {galleryImages.map((image, index) => {
@@ -622,7 +639,6 @@ export default function ProductDetails({
                   ? `${galleryImages.length} product view${galleryImages.length === 1 ? "" : "s"}`
                   : "Product photography"}
               </span>
-
               {galleryImages.length > 1 && (
                 <button
                   type="button"
@@ -636,7 +652,6 @@ export default function ProductDetails({
             </div>
           </div>
 
-          {/* Product information */}
           <div className="lg:sticky lg:top-10">
             <div className="border-b border-[var(--tala-border)] pb-7">
               <p className="mb-5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.35em] text-[var(--tala-status)]">
@@ -652,7 +667,6 @@ export default function ProductDetails({
                 <span className="text-lg font-semibold tracking-wide text-[var(--tala-ink)]">
                   {formatPrice(currentPrice)}
                 </span>
-
                 {product.compare_at_price &&
                   product.compare_at_price > currentPrice && (
                     <span className="text-sm text-[var(--tala-muted)] line-through">
@@ -674,7 +688,6 @@ export default function ProductDetails({
               </div>
             ) : (
               <>
-                {/* Color */}
                 {colors.length > 0 && (
                   <div className="mt-8">
                     <div className="mb-4 flex items-center justify-between">
@@ -748,7 +761,6 @@ export default function ProductDetails({
                   </div>
                 )}
 
-                {/* Size */}
                 {sizes.length > 0 && (
                   <div className="mt-9">
                     <div className="mb-4 flex items-center justify-between">
@@ -815,7 +827,6 @@ export default function ProductDetails({
                   </div>
                 )}
 
-                {/* Stock */}
                 <div className="mt-7 min-h-5">
                   {selectedOptionUnavailable ? (
                     <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--tala-status)]">
@@ -829,7 +840,6 @@ export default function ProductDetails({
                   )}
                 </div>
 
-                {/* Quantity */}
                 <div className="mt-5">
                   <h2 className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]">
                     Quantity
@@ -874,7 +884,6 @@ export default function ProductDetails({
                   </div>
                 </div>
 
-                {/* Add to bag */}
                 <button
                   type="button"
                   onClick={addProductToCart}
@@ -892,6 +901,22 @@ export default function ProductDetails({
                     <>
                       <ShoppingBag size={17} strokeWidth={1.4} />
                       Add to Bag
+                      <ArrowRight size={15} />
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={buyProductNow}
+                  disabled={selectedOptionUnavailable || isBuyingNow}
+                  className="mt-3 flex min-h-[58px] w-full items-center justify-center gap-3 bg-[var(--tala-accent)] px-6 text-[10px] font-bold uppercase tracking-[0.22em] text-[#292923] transition-all duration-300 hover:bg-[#292923] hover:text-[var(--tala-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isBuyingNow ? (
+                    "Opening checkout..."
+                  ) : (
+                    <>
+                      Buy It Now
                       <ArrowRight size={15} />
                     </>
                   )}
@@ -915,7 +940,6 @@ export default function ProductDetails({
               </>
             )}
 
-            {/* Details */}
             <div className="mt-9 border-t border-[var(--tala-border)]">
               <div className="flex items-center justify-between border-b border-[var(--tala-border)] py-5">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--tala-muted-strong)]">
@@ -960,7 +984,6 @@ export default function ProductDetails({
         </div>
       </section>
 
-      {/* Full screen gallery */}
       {isGalleryOpen && galleryImages.length > 0 && (
         <div
           className="fixed inset-0 z-[100] flex flex-col bg-[#171714]/[0.98] text-white"
@@ -1060,7 +1083,6 @@ export default function ProductDetails({
         </div>
       )}
 
-      {/* Footer */}
       <footer className="border-t border-[var(--tala-border)] bg-[var(--tala-surface)] px-5 py-10 text-center">
         <Link
           href="/"
