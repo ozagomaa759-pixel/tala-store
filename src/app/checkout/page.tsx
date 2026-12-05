@@ -130,7 +130,6 @@ export default function CheckoutPage() {
   const [buyNowMode, setBuyNowMode] = useState(false);
 
   const [couponCode, setCouponCode] = useState("");
-  const [policyAccepted, setPolicyAccepted] = useState(false);
 
   const [customer, setCustomer] = useState<Customer>({
     fullName: "",
@@ -232,13 +231,6 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async () => {
     if (isSubmitting) return;
 
-    if (!policyAccepted) {
-      setOrderError(
-        "Please read and accept the TALA order policy before placing your order."
-      );
-      return;
-    }
-
     const cleanCustomer = {
       fullName: customer.fullName.trim(),
       phone: customer.phone.trim(),
@@ -286,7 +278,6 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customer: cleanCustomer,
           couponCode: couponCode.trim().toUpperCase(),
-          policyAccepted,
           items: latestCart.map((item) => ({
             productId: item.productId,
             size: item.size,
@@ -682,25 +673,6 @@ export default function CheckoutPage() {
                     </p>
                   </div>
                 </div>
-
-                <label
-                  className="mt-6 flex cursor-pointer items-start gap-3 border-t pt-5 text-sm leading-6"
-                  style={{ borderColor: THEME.line }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={policyAccepted}
-                    onChange={(event) => {
-                      setPolicyAccepted(event.target.checked);
-                      setOrderError("");
-                    }}
-                    className="mt-1 h-4 w-4 shrink-0 accent-[#292923]"
-                  />
-                  <span>
-                    I have read and agree to the TALA order policy.
-                    <span className="ml-1 opacity-60">*</span>
-                  </span>
-                </label>
               </div>
             </section>
 
