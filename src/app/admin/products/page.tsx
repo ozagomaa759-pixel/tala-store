@@ -61,6 +61,19 @@ type Variant = {
   is_active: boolean;
 };
 
+type ColorImageDraft = {
+  images: string[];
+  files: File[];
+};
+
+type SavedColorImage = {
+  id?: string;
+  product_id: string;
+  color: string;
+  image_url: string;
+  sort_order: number;
+};
+
 type Notice = {
   type: "success" | "error";
   text: string;
@@ -134,6 +147,9 @@ export default function AdminProductsPage() {
 
   const [variants, setVariants] = useState<Variant[]>([]);
   const [deletedVariantIds, setDeletedVariantIds] = useState<string[]>([]);
+  const [colorImageDrafts, setColorImageDrafts] = useState<
+    Record<string, ColorImageDraft>
+  >({});
 
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -152,6 +168,23 @@ export default function AdminProductsPage() {
       }),
     [activeCategories]
   );
+
+  const colorOptions = useMemo(() => {
+    const unique = new Map<string, string>();
+
+    for (const variant of variants) {
+      const color = variant.color.trim();
+      if (!color) continue;
+
+      const key = color.toLocaleLowerCase();
+      if (!unique.has(key)) unique.set(key, color);
+    }
+
+    return Array.from(unique.entries()).map(([key, label]) => ({
+      key,
+      label,
+    }));
+  }, [variants]);
 
   const previews = useMemo(
     () => selectedFiles.map((file) => URL.createObjectURL(file)),
@@ -223,6 +256,7 @@ export default function AdminProductsPage() {
 
     setVariants(DEFAULT_VARIANTS.map((variant) => ({ ...variant })));
     setDeletedVariantIds([]);
+    setColorImageDrafts({});
 
     setSelectedFiles([]);
     setImageUrls([]);
@@ -231,6 +265,83 @@ export default function AdminProductsPage() {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  }
+
+  function handleColorImageFiles(
+    colorKey: string,
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(event.target.files || []);
+    const allowed = files.filter((file) =>
+      ["image/jpeg", "image/png", "image/webp", "image/avif"].includes(
+        file.type
+      )
+    );
+
+    if (files.length !== allowed.length) {
+      setNotice({
+        type: "error",
+        text: "Use JPG, PNG, WEBP, or AVIF images only.",
+      });
+      event.target.value = "";
+      return;
+    }
+
+    if (allowed.some((file) => file.size > 5 * 1024 * 1024)) {
+      setNotice({
+        type: "error",
+        text: "Each color image must be 5 MB or smaller.",
+      });
+      event.target.value = "";
+      return;
+    }
+
+    const current = colorImageDrafts[colorKey] || { images: [], files: [] };
+
+    if (current.images.length + current.files.length + allowed.length > 15) {
+      setNotice({
+        type: "error",
+        text: "You can add up to 15 images for each color.",
+      });
+      event.target.value = "";
+      return;
+    }
+
+    setColorImageDrafts((previous) => ({
+      ...previous,
+      [colorKey]: {
+        ...current,
+        files: [...current.files, ...allowed],
+      },
+    }));
+    setNotice(null);
+    event.target.value = "";
+  }
+
+  function removeColorImage(colorKey: string, imageUrl: string) {
+    setColorImageDrafts((previous) => {
+      const current = previous[colorKey] || { images: [], files: [] };
+      return {
+        ...previous,
+        [colorKey]: {
+          ...current,
+          images: current.images.filter((url) => url !== imageUrl),
+        },
+      };
+    });
+  }
+
+  function removeColorImageFile(colorKey: string, fileIndex: number) {
+    setColorImageDrafts((previous) => {
+      const current = previous[colorKey] || { images: [], files: [] };
+      return {
+        ...previous,
+        [colorKey]: {
+          ...current,
+          files: current.files.filter((_, index) => index !== fileIndex),
+        },
+      };
+    });
   }
 
   function closeForm() {
@@ -313,15 +424,30 @@ export default function AdminProductsPage() {
     setSaving(true);
 
     try {
-      const response = await fetch(
-        `/api/admin/variants?product_id=${encodeURIComponent(product.id)}`,
-        { cache: "no-store" }
-      );
+      const [response, colorImagesResponse] = await Promise.all([
+        fetch(
+          `/api/admin/variants?product_id=${encodeURIComponent(product.id)}`,
+          { cache: "no-store" }
+        ),
+        fetch(
+          `/api/admin/product-color-images?product_id=${encodeURIComponent(product.id)}`,
+          { cache: "no-store" }
+        ),
+      ]);
 
-      const data = await readJson(response);
+      const [data, colorImagesData] = await Promise.all([
+        readJson(response),
+        readJson(colorImagesResponse),
+      ]);
 
       if (!response.ok || data.success === false) {
         throw new Error(data.error || "Could not load product sizes.");
+      }
+
+      if (!colorImagesResponse.ok || colorImagesData.success === false) {
+        throw new Error(
+          colorImagesData.error || "Could not load photos assigned to colors."
+        );
       }
 
       const existingImages = Array.from(
@@ -383,6 +509,35 @@ export default function AdminProductsPage() {
         : [];
 
       setVariants(loadedVariants);
+
+      const groupedColorImages: Record<string, ColorImageDraft> = {};
+      const savedColorImages: SavedColorImage[] = Array.isArray(
+        colorImagesData.images
+      )
+        ? colorImagesData.images
+        : [];
+
+      for (const item of savedColorImages) {
+        if (
+          typeof item.color !== "string" ||
+          typeof item.image_url !== "string"
+        ) {
+          continue;
+        }
+
+        const key = item.color.trim().toLocaleLowerCase();
+        if (!key) continue;
+
+        if (!groupedColorImages[key]) {
+          groupedColorImages[key] = { images: [], files: [] };
+        }
+
+        if (!groupedColorImages[key].images.includes(item.image_url)) {
+          groupedColorImages[key].images.push(item.image_url);
+        }
+      }
+
+      setColorImageDrafts(groupedColorImages);
       setShowForm(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
@@ -455,6 +610,62 @@ export default function AdminProductsPage() {
 
       return remaining;
     });
+  }
+
+  async function saveColorImages(productId: string) {
+    for (const color of colorOptions) {
+      const draft = colorImageDrafts[color.key] || {
+        images: [],
+        files: [],
+      };
+
+      const uploadedUrls: string[] = [];
+
+      for (const file of draft.files) {
+        uploadedUrls.push(await uploadImage(file, productId));
+      }
+
+      const finalImages = Array.from(
+        new Set([...draft.images, ...uploadedUrls])
+      );
+
+      if (finalImages.length > 15) {
+        throw new Error(`The ${color.label} color has more than 15 images.`);
+      }
+
+      const response = await fetch("/api/admin/product-color-images", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product_id: productId,
+          color: color.label,
+          images: finalImages.map((image_url) => ({ image_url })),
+        }),
+      });
+
+      const data = await readJson(response);
+
+      if (!response.ok || data.success === false) {
+        throw new Error(
+          data.error || `Could not save photos for ${color.label}.`
+        );
+      }
+
+      const savedImages: SavedColorImage[] = Array.isArray(data.images)
+        ? data.images
+        : [];
+
+      if (
+        savedImages.length !== finalImages.length ||
+        finalImages.some(
+          (url) => !savedImages.some((item) => item.image_url === url)
+        )
+      ) {
+        throw new Error(
+          `The server did not confirm all photos for ${color.label}.`
+        );
+      }
+    }
   }
 
   async function saveVariants(productId: string) {
@@ -705,12 +916,13 @@ export default function AdminProductsPage() {
       }
 
       await saveVariants(productId);
+      await saveColorImages(productId);
 
       setNotice({
         type: "success",
         text: editingProductId
-          ? "Product, photos, collections, sizes and stock updated successfully."
-          : "Product created successfully. Photos, sizes and stock are saved.",
+          ? "Product, photos by colour, collections, sizes and stock updated successfully."
+          : "Product created successfully. General photos, colour photos, sizes and stock are saved.",
       });
 
       setShowForm(false);
@@ -1521,6 +1733,139 @@ export default function AdminProductsPage() {
                   The cover photo is used in product cards and collection
                   previews. You can change it at any time.
                 </p>
+              </section>
+
+              <section className="border-t border-[#EFEEE8] pt-7">
+                <div className="mb-4">
+                  <h3 className="text-sm font-semibold">Photos by colour</h3>
+                  <p className="mt-1 text-xs leading-5 text-[#929387]">
+                    Add separate product photos for each colour. Customers will
+                    see these photos when they select that colour.
+                  </p>
+                </div>
+
+                {colorOptions.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-[#D5D8CB] bg-[#FAFAF6] p-5 text-sm text-[#85877A]">
+                    Add a colour in the sizes and stock section first. Its
+                    dedicated photo uploader will appear here.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {colorOptions.map((color) => {
+                      const draft = colorImageDrafts[color.key] || {
+                        images: [],
+                        files: [],
+                      };
+                      const inputId = `color-images-${color.key.replace(
+                        /[^a-z0-9]+/g,
+                        "-"
+                      )}`;
+
+                      return (
+                        <div
+                          key={color.key}
+                          className="rounded-xl border border-[#EAE9E1] bg-[#FBFBF8] p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-semibold text-[#303429]">
+                                {color.label}
+                              </p>
+                              <p className="mt-1 text-[10px] text-[#929387]">
+                                {draft.images.length + draft.files.length} / 15
+                                photos
+                              </p>
+                            </div>
+
+                            <label
+                              htmlFor={inputId}
+                              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DADDD0] bg-white px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#59634A] transition hover:bg-[#F3F5ED]"
+                            >
+                              <ImagePlus size={14} />
+                              Add {color.label} photos
+                            </label>
+
+                            <input
+                              id={inputId}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              multiple
+                              disabled={
+                                saving ||
+                                draft.images.length + draft.files.length >= 15
+                              }
+                              onChange={(event) =>
+                                handleColorImageFiles(color.key, event)
+                              }
+                              className="hidden"
+                            />
+                          </div>
+
+                          {draft.images.length > 0 && (
+                            <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                              {draft.images.map((url) => (
+                                <div
+                                  key={url}
+                                  className="group relative aspect-[4/5] overflow-hidden rounded-lg bg-[#EFEEE8]"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={url}
+                                    alt={`${color.label} product photo`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeColorImage(color.key, url)
+                                    }
+                                    aria-label={`Remove ${color.label} photo`}
+                                    className="absolute right-1.5 top-1.5 rounded-full bg-white/95 p-1.5 text-[#A45F50] shadow-sm"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {draft.files.length > 0 && (
+                            <div className="mt-3 space-y-2">
+                              {draft.files.map((file, index) => (
+                                <div
+                                  key={`${file.name}-${file.size}-${index}`}
+                                  className="flex items-center justify-between gap-3 rounded-lg border border-[#ECEBE4] bg-white px-3 py-2"
+                                >
+                                  <span className="min-w-0 truncate text-[10px] text-[#77796D]">
+                                    {file.name}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeColorImageFile(color.key, index)
+                                    }
+                                    aria-label={`Remove ${file.name}`}
+                                    className="shrink-0 rounded-full p-1.5 text-[#A45F50] hover:bg-[#FBF0ED]"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {draft.images.length === 0 &&
+                            draft.files.length === 0 && (
+                              <p className="mt-3 text-[10px] text-[#A2A497]">
+                                No dedicated photos yet. The product's general
+                                photos will remain available as a fallback.
+                              </p>
+                            )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
 
               <section className="border-t border-[#EFEEE8] pt-7">
