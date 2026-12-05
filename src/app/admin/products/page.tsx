@@ -1857,7 +1857,7 @@ export default function AdminProductsPage() {
                           {draft.images.length === 0 &&
                             draft.files.length === 0 && (
                               <p className="mt-3 text-[10px] text-[#A2A497]">
-                                No dedicated photos yet. The product's general
+                                No dedicated photos yet. The product&apos;s general
                                 photos will remain available as a fallback.
                               </p>
                             )}
