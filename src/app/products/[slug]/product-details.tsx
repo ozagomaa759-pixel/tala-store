@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -37,6 +38,14 @@ type Variant = {
   price_override: number | null;
   image_url: string | null;
   is_active: boolean;
+};
+
+type ProductColorImage = {
+  id: string;
+  product_id: string;
+  color: string;
+  image_url: string;
+  sort_order: number;
 };
 
 type ProductColorTheme = {
@@ -81,10 +90,12 @@ export default function ProductDetails({
   product,
   variants,
   images,
+  colorImages,
 }: {
   product: Product;
   variants: Variant[];
   images: string[];
+  colorImages: ProductColorImage[];
 }) {
   const router = useRouter();
   const cartCount = useCartCount();
@@ -163,22 +174,34 @@ export default function ProductDetails({
   const selectedColor = selectedVariant?.color ?? null;
   const activeTheme = BASE_THEME;
 
-  const selectedColorImages = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          activeVariants
-            .filter(
-              (variant) =>
-                variant.color === selectedColor &&
-                typeof variant.image_url === "string" &&
-                variant.image_url.trim().length > 0
-            )
-            .map((variant) => variant.image_url as string)
-        )
-      ),
-    [activeVariants, selectedColor]
-  );
+  const selectedColorImages = useMemo(() => {
+    const assignedImages = colorImages
+      .filter(
+        (item) =>
+          item.color === selectedColor &&
+          typeof item.image_url === "string" &&
+          item.image_url.trim().length > 0
+      )
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((item) => item.image_url);
+
+    if (assignedImages.length > 0) {
+      return Array.from(new Set(assignedImages));
+    }
+
+    return Array.from(
+      new Set(
+        activeVariants
+          .filter(
+            (variant) =>
+              variant.color === selectedColor &&
+              typeof variant.image_url === "string" &&
+              variant.image_url.trim().length > 0
+          )
+          .map((variant) => variant.image_url as string)
+      )
+    );
+  }, [colorImages, activeVariants, selectedColor]);
 
   const galleryImages = useMemo(() => {
     const source =
@@ -204,8 +227,8 @@ export default function ProductDetails({
     (selectedImage && galleryImages.includes(selectedImage)
       ? selectedImage
       : "") ||
-    selectedVariant?.image_url ||
     galleryImages[0] ||
+    selectedVariant?.image_url ||
     product.main_image ||
     "";
 
@@ -363,7 +386,17 @@ export default function ProductDetails({
       options[0] ??
       null;
 
+    const assignedColorImage = colorImages
+      .filter(
+        (item) =>
+          item.color === color &&
+          typeof item.image_url === "string" &&
+          item.image_url.trim().length > 0
+      )
+      .sort((a, b) => a.sort_order - b.sort_order)[0]?.image_url;
+
     const nextColorImage =
+      assignedColorImage ||
       nextVariant?.image_url ||
       activeVariants.find(
         (variant) =>
