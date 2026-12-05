@@ -27,13 +27,20 @@ type Variant = {
   is_active: boolean;
 };
 
+type ProductColorImage = {
+  id: string;
+  product_id: string;
+  color: string;
+  image_url: string;
+  sort_order: number;
+};
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function getProduct(identifier: string) {
   const supabase = await createClient();
 
-  // First, look up the product using its slug.
   const { data: slugProduct, error: slugError } = await supabase
     .from("products")
     .select(
@@ -50,8 +57,6 @@ async function getProduct(identifier: string) {
 
   let product = slugProduct;
 
-  // If no slug matched, check whether the URL contains a UUID.
-  // This supports product links that use the database ID.
   if (!product && UUID_REGEX.test(identifier)) {
     const { data: idProduct, error: idError } = await supabase
       .from("products")
@@ -88,9 +93,20 @@ async function getProduct(identifier: string) {
     throw new Error("Could not load product options.");
   }
 
+  const { data: colorImages, error: colorImagesError } = await supabase
+    .from("product_color_images")
+    .select("id, product_id, color, image_url, sort_order")
+    .eq("product_id", product.id)
+    .order("sort_order", { ascending: true });
+
+  if (colorImagesError) {
+    console.error("TALA color images query error:", colorImagesError);
+  }
+
   return {
     product: product as Product,
     variants: (variants ?? []) as Variant[],
+    colorImages: (colorImages ?? []) as ProductColorImage[],
   };
 }
 
@@ -107,7 +123,7 @@ export default async function ProductPage({
     notFound();
   }
 
-  const { product, variants } = result;
+  const { product, variants, colorImages } = result;
 
   const images = [
     product.main_image,
@@ -122,6 +138,7 @@ export default async function ProductPage({
       product={product}
       variants={variants}
       images={[...new Set(images)]}
+      colorImages={colorImages}
     />
   );
 }
