@@ -88,14 +88,6 @@ export async function POST(request: NextRequest) {
       return errorResponse("Invalid order information.", 400);
     }
 
-    // The customer must explicitly accept the order policy.
-    if (body.policyAccepted !== true) {
-      return errorResponse(
-        "Please accept the TALA order policy before placing your order.",
-        400
-      );
-    }
-
     const rawCustomer = body.customer;
     const rawItems = body.items;
     const couponCode = cleanString(body.couponCode).toUpperCase();
