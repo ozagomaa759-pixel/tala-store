@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -204,9 +205,7 @@ export default function ProductDetails({
     );
   }, [colorImages, activeVariants, selectedColor]);
 
-  // FIX: Always include the selected variant image in the gallery.
-  // This prevents the zoom button from having an image to display
-  // outside the gallery list.
+  // Always include the selected variant image in the gallery.
   const galleryImages = useMemo(() => {
     const productImages =
       selectedColorImages.length > 0
@@ -290,7 +289,6 @@ export default function ProductDetails({
     setIsImageZoomed(false);
   }
 
-  // FIX: Open the gallery whenever the displayed image exists.
   function openGallery() {
     if (!currentImage) return;
 
@@ -313,12 +311,14 @@ export default function ProductDetails({
       if (event.key === "ArrowLeft") showPreviousImage();
     }
 
+    const previousOverflow = document.body.style.overflow;
+
     document.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
     };
   }, [isGalleryOpen, currentImageIndex, galleryImages]);
 
@@ -1047,115 +1047,118 @@ export default function ProductDetails({
         </div>
       </section>
 
-      {isGalleryOpen && galleryImages.length > 0 && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-[#171714]/[0.98] text-white"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Product image gallery"
-        >
-          <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-5 sm:px-8">
-            <div>
-              <p className="text-[9px] uppercase tracking-[0.25em] text-[#D8ED83]">
-                TALA — PRODUCT GALLERY
-              </p>
-              <p className="mt-1 max-w-[200px] truncate text-xs tracking-wide text-white/90">
-                {product.name}
-              </p>
+      {isGalleryOpen &&
+        galleryImages.length > 0 &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex h-[100dvh] flex-col bg-[#171714]/[0.98] text-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product image gallery"
+          >
+            <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-5 sm:px-8">
+              <div>
+                <p className="text-[9px] uppercase tracking-[0.25em] text-[#D8ED83]">
+                  TALA — PRODUCT GALLERY
+                </p>
+                <p className="mt-1 max-w-[200px] truncate text-xs tracking-wide text-white/90">
+                  {product.name}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-5">
+                <span className="text-[10px] tracking-[0.2em] text-white/60">
+                  {currentImageIndex + 1} / {galleryImages.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={closeGallery}
+                  aria-label="Close gallery"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition hover:bg-white/10"
+                >
+                  <X size={19} strokeWidth={1.4} />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/60">
-                {currentImageIndex + 1} / {galleryImages.length}
-              </span>
+            <div
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto px-3 py-5 sm:px-16"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
               <button
                 type="button"
-                onClick={closeGallery}
-                aria-label="Close gallery"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition hover:bg-white/10"
+                onClick={showPreviousImage}
+                aria-label="Previous image"
+                className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:left-7 sm:h-14 sm:w-14"
               >
-                <X size={19} strokeWidth={1.4} />
+                <ArrowLeft size={20} strokeWidth={1.3} />
+              </button>
+
+              <img
+                key={`lightbox-${currentImage}`}
+                src={currentImage}
+                alt={`${product.name} image ${currentImageIndex + 1}`}
+                onClick={() =>
+                  setIsImageZoomed((current) => !current)
+                }
+                className={`h-auto select-none object-contain transition-all duration-200 ${
+                  isImageZoomed
+                    ? "w-[180%] max-h-none max-w-none cursor-zoom-out"
+                    : "w-auto max-h-[calc(100dvh-230px)] max-w-[calc(100vw-48px)] cursor-zoom-in"
+                }`}
+                draggable={false}
+              />
+
+              <button
+                type="button"
+                onClick={showNextImage}
+                aria-label="Next image"
+                className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:right-7 sm:h-14 sm:w-14"
+              >
+                <ArrowRight size={20} strokeWidth={1.3} />
               </button>
             </div>
-          </div>
 
-          <div
-            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto px-3 py-5 sm:px-16"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            <button
-              type="button"
-              onClick={showPreviousImage}
-              aria-label="Previous image"
-              className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:left-7 sm:h-14 sm:w-14"
-            >
-              <ArrowLeft size={20} strokeWidth={1.3} />
-            </button>
+            <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-4">
+              {galleryImages.map((image, index) => {
+                const isActive = currentImage === image;
 
-            {/* FIX: Tap the image to zoom in or return to normal size. */}
-            <img
-              key={`lightbox-${currentImage}`}
-              src={currentImage}
-              alt={`${product.name} image ${currentImageIndex + 1}`}
-              onClick={() =>
-                setIsImageZoomed((current) => !current)
-              }
-              className={`select-none object-contain transition-all duration-200 ${
-                isImageZoomed
-                  ? "h-auto w-[180%] max-h-none max-w-none cursor-zoom-out"
-                  : "max-h-full max-w-full cursor-zoom-in"
-              }`}
-              draggable={false}
-            />
+                return (
+                  <button
+                    key={`${image}-${index}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedImage(image);
+                      setIsImageZoomed(false);
+                    }}
+                    aria-label={`Open image ${index + 1}`}
+                    aria-pressed={isActive}
+                    className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
+                    style={{
+                      borderColor: isActive
+                        ? activeTheme.lime
+                        : "rgba(255,255,255,0.12)",
+                      opacity: isActive ? 1 : 0.45,
+                    }}
+                  >
+                    <img
+                      src={image}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
 
-            <button
-              type="button"
-              onClick={showNextImage}
-              aria-label="Next image"
-              className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/15 sm:right-7 sm:h-14 sm:w-14"
-            >
-              <ArrowRight size={20} strokeWidth={1.3} />
-            </button>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-4">
-            {galleryImages.map((image, index) => {
-              const isActive = currentImage === image;
-
-              return (
-                <button
-                  key={`${image}-${index}`}
-                  type="button"
-                  onClick={() => {
-                    setSelectedImage(image);
-                    setIsImageZoomed(false);
-                  }}
-                  aria-label={`Open image ${index + 1}`}
-                  aria-pressed={isActive}
-                  className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
-                  style={{
-                    borderColor: isActive
-                      ? activeTheme.lime
-                      : "rgba(255,255,255,0.12)",
-                    opacity: isActive ? 1 : 0.45,
-                  }}
-                >
-                  <img
-                    src={image}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="pb-4 text-center text-[8px] uppercase tracking-[0.2em] text-white/35">
-            Swipe to explore · Press ESC to close
-          </p>
-        </div>
-      )}
+            <p className="pb-4 text-center text-[8px] uppercase tracking-[0.2em] text-white/35">
+              Swipe to explore · Press ESC to close
+            </p>
+          </div>,
+          document.body
+        )}
 
       <footer className="border-t border-[var(--tala-border)] bg-[var(--tala-surface)] px-5 py-10 text-center">
         <Link
