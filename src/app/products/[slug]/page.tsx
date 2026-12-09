@@ -1,4 +1,3 @@
-
 import { notFound } from "next/navigation";
 import ProductDetails from "./product-details";
 import { createClient } from "@/lib/supabase/server";
@@ -34,6 +33,42 @@ type ProductColorImage = {
   image_url: string;
   sort_order: number;
 };
+
+const SIZE_ORDER = [
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "XXXL",
+  "3XL",
+  "4XL",
+  "5XL",
+  "ONE SIZE",
+];
+
+function sortVariants<T extends { size: string | null }>(variants: T[]): T[] {
+  return [...variants].sort((a, b) => {
+    const sizeA = (a.size || "").trim().toUpperCase();
+    const sizeB = (b.size || "").trim().toUpperCase();
+
+    const indexA = SIZE_ORDER.indexOf(sizeA);
+    const indexB = SIZE_ORDER.indexOf(sizeB);
+
+    if (indexA !== -1 && indexB !== -1) {
+      return indexA - indexB;
+    }
+
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+
+    return sizeA.localeCompare(sizeB, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    });
+  });
+}
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,8 +120,7 @@ async function getProduct(identifier: string) {
       "id, size, color, color_code, stock_quantity, price_override, image_url, is_active"
     )
     .eq("product_id", product.id)
-    .eq("is_active", true)
-    .order("size", { ascending: true });
+    .eq("is_active", true);
 
   if (variantsError) {
     console.error("TALA variants query error:", variantsError);
@@ -105,7 +139,7 @@ async function getProduct(identifier: string) {
 
   return {
     product: product as Product,
-    variants: (variants ?? []) as Variant[],
+    variants: sortVariants((variants ?? []) as Variant[]),
     colorImages: (colorImages ?? []) as ProductColorImage[],
   };
 }
