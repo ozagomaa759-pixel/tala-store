@@ -147,6 +147,7 @@ export default function ProductDetails({
   const [message, setMessage] = useState("");
   const [isAdded, setIsAdded] = useState(false);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
 
@@ -203,8 +204,11 @@ export default function ProductDetails({
     );
   }, [colorImages, activeVariants, selectedColor]);
 
+  // FIX: Always include the selected variant image in the gallery.
+  // This prevents the zoom button from having an image to display
+  // outside the gallery list.
   const galleryImages = useMemo(() => {
-    const source =
+    const productImages =
       selectedColorImages.length > 0
         ? selectedColorImages
         : [
@@ -213,14 +217,28 @@ export default function ProductDetails({
             ...images,
           ];
 
+    const source = [
+      ...productImages,
+      ...(selectedVariant?.image_url
+        ? [selectedVariant.image_url]
+        : []),
+    ];
+
     return Array.from(
-      new Set(source.filter((image) => Boolean(image?.trim())))
+      new Set(
+        source.filter(
+          (image) =>
+            typeof image === "string" &&
+            image.trim().length > 0
+        )
+      )
     );
   }, [
     selectedColorImages,
     product.main_image,
     product.images,
     images,
+    selectedVariant?.image_url,
   ]);
 
   const currentImage =
@@ -258,6 +276,7 @@ export default function ProductDetails({
       (currentImageIndex + 1) % galleryImages.length;
 
     setSelectedImage(galleryImages[nextIndex]);
+    setIsImageZoomed(false);
   }
 
   function showPreviousImage() {
@@ -268,14 +287,20 @@ export default function ProductDetails({
       galleryImages.length;
 
     setSelectedImage(galleryImages[previousIndex]);
+    setIsImageZoomed(false);
   }
 
+  // FIX: Open the gallery whenever the displayed image exists.
   function openGallery() {
-    if (galleryImages.length > 0) setIsGalleryOpen(true);
+    if (!currentImage) return;
+
+    setIsImageZoomed(false);
+    setIsGalleryOpen(true);
   }
 
   function closeGallery() {
     setIsGalleryOpen(false);
+    setIsImageZoomed(false);
     setTouchStart(null);
   }
 
@@ -356,6 +381,7 @@ export default function ProductDetails({
         ""
     );
 
+    setIsImageZoomed(false);
     setQuantity(1);
     setMessage(
       nextVariant && Number(nextVariant.stock_quantity) <= 0
@@ -409,6 +435,7 @@ export default function ProductDetails({
 
     setSelectedVariant(nextVariant);
     setSelectedImage(nextColorImage);
+    setIsImageZoomed(false);
     setQuantity(1);
     setMessage(
       nextVariant && Number(nextVariant.stock_quantity) <= 0
@@ -641,7 +668,10 @@ export default function ProductDetails({
                     <button
                       key={`${image}-${index}`}
                       type="button"
-                      onClick={() => setSelectedImage(image)}
+                      onClick={() => {
+                        setSelectedImage(image);
+                        setIsImageZoomed(false);
+                      }}
                       aria-label={`View product image ${index + 1}`}
                       aria-pressed={isActive}
                       className="relative overflow-hidden border transition duration-300"
@@ -672,7 +702,7 @@ export default function ProductDetails({
                   ? `${galleryImages.length} product view${galleryImages.length === 1 ? "" : "s"}`
                   : "Product photography"}
               </span>
-              {galleryImages.length > 1 && (
+              {galleryImages.length > 0 && (
                 <button
                   type="button"
                   onClick={openGallery}
@@ -1050,7 +1080,7 @@ export default function ProductDetails({
           </div>
 
           <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-5 sm:px-16"
+            className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto px-3 py-5 sm:px-16"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -1063,11 +1093,19 @@ export default function ProductDetails({
               <ArrowLeft size={20} strokeWidth={1.3} />
             </button>
 
+            {/* FIX: Tap the image to zoom in or return to normal size. */}
             <img
               key={`lightbox-${currentImage}`}
               src={currentImage}
               alt={`${product.name} image ${currentImageIndex + 1}`}
-              className="max-h-full max-w-full select-none object-contain"
+              onClick={() =>
+                setIsImageZoomed((current) => !current)
+              }
+              className={`select-none object-contain transition-all duration-200 ${
+                isImageZoomed
+                  ? "h-auto w-[180%] max-h-none max-w-none cursor-zoom-out"
+                  : "max-h-full max-w-full cursor-zoom-in"
+              }`}
               draggable={false}
             />
 
@@ -1089,7 +1127,10 @@ export default function ProductDetails({
                 <button
                   key={`${image}-${index}`}
                   type="button"
-                  onClick={() => setSelectedImage(image)}
+                  onClick={() => {
+                    setSelectedImage(image);
+                    setIsImageZoomed(false);
+                  }}
                   aria-label={`Open image ${index + 1}`}
                   aria-pressed={isActive}
                   className="h-[58px] w-[46px] shrink-0 overflow-hidden border transition sm:h-[72px] sm:w-[56px]"
