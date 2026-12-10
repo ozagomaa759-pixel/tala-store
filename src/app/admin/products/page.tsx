@@ -813,7 +813,6 @@ export default function AdminProductsPage() {
 
       const productPayload = {
         name: name.trim(),
-        slug: makeSlug(name),
         category_id: categoryId,
         description: description.trim(),
         price: numericPrice,
@@ -845,6 +844,7 @@ export default function AdminProductsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...productPayload,
+            slug: makeSlug(name),
             main_image: null,
             images: [],
             sort_order: 0,
